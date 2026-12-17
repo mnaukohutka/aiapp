@@ -89,7 +89,7 @@ struct WatchOverviewView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            ProgressView(value: progress(item, minute: minute))
+            ProgressView(value: progress(item: item, minute: minute))
                 .tint(Color(palette: Palette.color(hex: item.colorHex)))
         }
         .padding(8)
