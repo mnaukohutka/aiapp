@@ -26,6 +26,8 @@ with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
     for root, _, files in os.walk(work_dir):
         for name in files:
             full = os.path.join(root, name)
+            if not os.path.isfile(full):
+                continue
             archive.write(full, os.path.relpath(full, work_dir))
 print("IPA:", output, os.path.getsize(output), "bytes")
 PY

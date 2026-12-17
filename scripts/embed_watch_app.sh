@@ -12,8 +12,8 @@ DEST_DIR="${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Watch"
 DEST="${DEST_DIR}/${WATCH_NAME}"
 
 CANDIDATES=(
-  "${SYMROOT:-}/${CONFIGURATION}-watchos/${WATCH_NAME}"
   "${OBJROOT:-}/UninstalledProducts/watchos/${WATCH_NAME}"
+  "${SYMROOT:-}/${CONFIGURATION}-watchos/${WATCH_NAME}"
   "${TARGET_BUILD_DIR}/../${CONFIGURATION}-watchos/${WATCH_NAME}"
   "${BUILT_PRODUCTS_DIR}/${WATCH_NAME}"
 )
@@ -44,6 +44,11 @@ fi
 if [ -z "${SRC}" ]; then
   echo "warning: ${WATCH_NAME} nenalezena, preskakuji vlozeni do aplikace"
   exit 0
+fi
+
+# SYMROOT obsahuje symlink, rozbalime ho na realnou cestu.
+if [ -L "${SRC}" ]; then
+  SRC="$(cd "$(dirname "${SRC}")" && pwd -P)/$(basename "${SRC}")"
 fi
 
 mkdir -p "${DEST_DIR}"
