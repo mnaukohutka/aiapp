@@ -56,7 +56,7 @@ final class NotificationScheduler {
                 from: item.fireDate
             )
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-            center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: trigger))
+            center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: trigger)) { _ in }
         }
     }
 }

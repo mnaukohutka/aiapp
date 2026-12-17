@@ -13,14 +13,14 @@ struct DayTimeline: View {
 
     var body: some View {
         let layout = TimelineLayout(slots: items.map(\.slot))
-        let progress = progress(for: layout)
+        let fills = progress(for: layout)
 
         VStack(spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 TimelineRow(
                     item: item,
                     height: layout.nodeHeights[index],
-                    fill: progress.nodeFill[index]
+                    fill: fills.nodeFill[index]
                 )
                 .frame(height: layout.nodeHeights[index])
 
@@ -31,7 +31,7 @@ struct DayTimeline: View {
                         isThin: item.isCancelled,
                         from: Color.osa(item.colorName),
                         to: Color.osa(items[index + 1].colorName),
-                        fill: progress.gapFill[index]
+                        fill: fills.gapFill[index]
                     )
                     .frame(height: layout.gapHeights[index])
                 }
