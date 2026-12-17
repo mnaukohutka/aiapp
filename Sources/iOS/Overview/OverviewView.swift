@@ -9,6 +9,7 @@ struct OverviewView: View {
     @Query private var exams: [Exam]
     @Query private var homework: [Homework]
     @Query private var events: [EventItem]
+    @Query(sort: \Holiday.startDate) private var holidays: [Holiday]
 
     @State private var selectedDate = DayMath.startOfDay(.now)
     @State private var showGreeting = true
@@ -67,7 +68,13 @@ struct OverviewView: View {
                 .font(.subheadline)
                 .foregroundStyle(.tertiary)
             Spacer()
-            if !dayItems.isEmpty {
+            if let holiday = selectedHoliday {
+                Label(holiday.name, systemImage: holiday.iconName)
+                    .labelStyle(.titleAndIcon)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else if !dayItems.isEmpty {
                 Text("\(dayItems.filter { $0.kind == .lesson }.count) hodin")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
@@ -82,7 +89,7 @@ struct OverviewView: View {
     private func timeline(now: Date) -> some View {
         let items = dayItems
         if items.isEmpty {
-            EmptyDayView(date: selectedDate)
+            EmptyDayView(date: selectedDate, holiday: selectedHoliday)
                 .padding(.top, 48)
                 .padding(.horizontal, 20)
         } else {
@@ -109,8 +116,13 @@ struct OverviewView: View {
             exams: plannedExams,
             homework: plannedHomework,
             events: plannedEvents,
-            useShortNames: settings.useShortNames
+            useShortNames: settings.useShortNames,
+            holiday: selectedHoliday
         )
+    }
+
+    private var selectedHoliday: HolidayRange? {
+        HolidayCalendar.range(on: selectedDate, in: holidays.map(\.range))
     }
 
     private var examDays: Set<Date> {
@@ -157,15 +169,21 @@ struct GreetingView: View {
 
 struct EmptyDayView: View {
     let date: Date
+    var holiday: HolidayRange? = nil
+
+    private var title: String {
+        if let holiday { return holiday.name }
+        return DayMath.isSameDay(date, .now) ? "Dnes nic v plánu" : "Volný den"
+    }
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: "cup.and.saucer.fill")
+            Image(systemName: holiday?.iconName ?? "cup.and.saucer.fill")
                 .font(.system(size: 34, weight: .regular))
                 .foregroundStyle(.tertiary)
-            Text(DayMath.isSameDay(date, .now) ? "Dnes nic v plánu" : "Volný den")
+            Text(title)
                 .font(.headline)
-            Text("Žádné hodiny ani události. Užij si volno.")
+            Text(holiday == nil ? "Žádné hodiny ani události. Užij si volno." : "Prázdniny. Žádné hodiny ani úkoly.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

@@ -29,6 +29,7 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
         let exams = (try? context.fetch(FetchDescriptor<Exam>())) ?? []
         let homework = (try? context.fetch(FetchDescriptor<Homework>())) ?? []
         let events = (try? context.fetch(FetchDescriptor<EventItem>())) ?? []
+        let holidays = (try? context.fetch(FetchDescriptor<Holiday>())) ?? []
 
         let snapshot = WatchSnapshot.build(
             now: .now,
@@ -39,6 +40,7 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
             exams: exams.map(\.planned),
             homework: homework.map(\.planned),
             events: events.map(\.planned),
+            holidays: holidays.map(\.range),
             useShortNames: settings.useShortNames
         )
 

@@ -20,6 +20,7 @@ enum NotificationPlanner {
         exams: [PlannedExam],
         homework: [PlannedHomework],
         events: [PlannedEvent],
+        holidays: [HolidayRange] = [],
         preferences: NotificationPreferences
     ) -> [PlannedNotification] {
         var result: [PlannedNotification] = []
@@ -36,7 +37,8 @@ enum NotificationPlanner {
                 exams: exams,
                 homework: homework,
                 events: events,
-                useShortNames: false
+                useShortNames: false,
+                holiday: HolidayCalendar.range(on: date, in: holidays)
             )
 
             if preferences.lessonEnabled {
@@ -73,7 +75,7 @@ enum NotificationPlanner {
             }
         }
 
-        for exam in exams {
+        for exam in exams where !HolidayCalendar.isHoliday(exam.date, in: holidays) {
             guard exam.date >= DayMath.startOfDay(now), exam.date < horizonEnd else { continue }
             let time = bellMap[exam.period].map { DayMath.timeString($0.startMinute) } ?? ""
             let topic = exam.topic.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -92,7 +94,7 @@ enum NotificationPlanner {
             )
         }
 
-        for task in homework where !task.isDone {
+        for task in homework where !task.isDone && !HolidayCalendar.isHoliday(task.dueDate, in: holidays) {
             guard task.dueDate >= DayMath.startOfDay(now), task.dueDate < horizonEnd else { continue }
             let note = task.note.trimmingCharacters(in: .whitespacesAndNewlines)
             appendRuleReminders(

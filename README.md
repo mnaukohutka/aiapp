@@ -14,7 +14,8 @@ plynule vybarvuje podle aktuálního času.
 - **Plán** – všechny písemky a úkoly chronologicky, filtr Vše / Písemky / Úkoly,
   odškrtávání úkolů.
 - **Nastavení** – časy zvonění, předměty, vyučovací hodiny s periodicitou,
-  zkratky, akcentová barva, akce pro dlouhé podržení, notifikace.
+  prázdniny a volno, zkratky, akcentová barva, akce pro dlouhé podržení,
+  notifikace.
 - **Tlačítko +** – krátké klepnutí otevře nabídku (Suplování, Domácí úkol,
   Písemka, Událost), dlouhé podržení rovnou spustí zvolenou akci.
 - **Widgety** – Dnešní rozvrh a Písemky a úkoly (včetně zamykací obrazovky).
@@ -43,12 +44,12 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-1.0-beta1.ipa
+make ipa       # zabalí archiv do build/Osa-0.1.ipa
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v1.0-beta1` obsahuje nepodepsané `Osa-1.0-beta1.ipa`. Takové IPA
+Release `v0.1` obsahuje nepodepsané `Osa-0.1.ipa`. Takové IPA
 nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.
@@ -74,7 +75,7 @@ project.yml      definice projektu pro XcodeGen
 ## Architektura
 
 - **SwiftData** – `Subject`, `BellTime`, `TimetableEntry`, `Substitution`,
-  `Exam`, `Homework`, `EventItem`. Úložiště je v App Group
+  `Exam`, `Homework`, `EventItem`, `Holiday`. Úložiště je v App Group
   `group.com.osa.app`, aby ho viděly widgety.
 - **Deterministické barvy** – FNV-1a hash normalizovaného názvu (bez diakritiky
   a mezer) namapovaný na paletu s dobrým kontrastem.
@@ -83,6 +84,13 @@ project.yml      definice projektu pro XcodeGen
   Vybarvování je čistá funkce času, takže běží plynule v `TimelineView`.
 - **Watch** – iPhone posílá zjednodušený `WatchSnapshot` přes
   `updateApplicationContext`, hodinky si ho drží v `UserDefaults`.
+
+## Prázdniny a volno
+
+V Nastavení → Rozvrh → Prázdniny a volno nastavíš libovolné období (prázdniny,
+ředitelské volno, svátek). O volnu se neučí: hodiny, písemky ani úkoly se na ose
+dne nezobrazí, vlastní události zůstávají. Notifikace, widgety i hodinky volno
+respektují.
 
 ## Testy logiky
 

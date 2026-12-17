@@ -66,13 +66,14 @@ struct TodayScheduleWidgetView: View {
     }
 
     private var inlineText: String {
+        if let holiday = entry.data.holidayName { return holiday }
         guard let first = entry.data.lessons.first else { return "Dnes volno" }
         return "\(first.time) \(first.title)"
     }
 
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Dnes")
+            Text(entry.data.holidayName ?? "Dnes")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
             if let first = entry.data.lessons.first {
@@ -96,7 +97,7 @@ struct TodayScheduleWidgetView: View {
     private var standard: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Dnes")
+                Text(entry.data.holidayName ?? "Dnes")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -107,9 +108,9 @@ struct TodayScheduleWidgetView: View {
 
             if entry.data.lessons.isEmpty {
                 Spacer()
-                Text("Volný den")
+                Text(entry.data.holidayName ?? "Volný den")
                     .font(.subheadline.weight(.semibold))
-                Text("Žádné hodiny.")
+                Text(entry.data.holidayName == nil ? "Žádné hodiny." : "Prázdniny, žádné hodiny.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()

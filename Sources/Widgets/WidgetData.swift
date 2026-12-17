@@ -32,6 +32,7 @@ struct WidgetTask: Identifiable {
 struct WidgetData {
     var lessons: [WidgetLesson] = []
     var tasks: [WidgetTask] = []
+    var holidayName: String? = nil
 
     var hasContent: Bool { !lessons.isEmpty || !tasks.isEmpty }
 
@@ -45,6 +46,7 @@ struct WidgetData {
         let exams = (try? context.fetch(FetchDescriptor<Exam>())) ?? []
         let homework = (try? context.fetch(FetchDescriptor<Homework>())) ?? []
         let events = (try? context.fetch(FetchDescriptor<EventItem>())) ?? []
+        let holidays = (try? context.fetch(FetchDescriptor<Holiday>())) ?? []
 
         let bellMap = bells.reduce(into: [Int: BellSlot]()) { $0[$1.period] = $1.slot }
         let today = DayMath.startOfDay(now)
@@ -57,7 +59,8 @@ struct WidgetData {
             exams: exams.map(\.planned),
             homework: homework.map(\.planned),
             events: events.map(\.planned),
-            useShortNames: false
+            useShortNames: false,
+            holiday: HolidayCalendar.range(on: today, in: holidays.map(\.range))
         )
 
         let lessons = items.map { item in
@@ -106,6 +109,10 @@ struct WidgetData {
 
         tasks.sort { $0.sortDate < $1.sortDate }
 
-        return WidgetData(lessons: lessons, tasks: Array(tasks.prefix(8)))
+        return WidgetData(
+            lessons: lessons,
+            tasks: Array(tasks.prefix(8)),
+            holidayName: HolidayCalendar.range(on: today, in: holidays.map(\.range))?.name
+        )
     }
 }

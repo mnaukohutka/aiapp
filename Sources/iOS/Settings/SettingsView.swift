@@ -7,11 +7,12 @@ struct SettingsView: View {
     @Query private var bells: [BellTime]
     @Query private var subjects: [Subject]
     @Query private var entries: [TimetableEntry]
+    @Query private var holidays: [Holiday]
 
     @State private var showResetAlert = false
 
     private var version: String {
-        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(short) (\(build))"
     }
@@ -78,6 +79,16 @@ struct SettingsView: View {
                             Text("\(entries.count)")
                         } label: {
                             Label("Vyučovací hodiny", systemImage: "calendar.badge.clock")
+                        }
+                    }
+
+                    NavigationLink {
+                        HolidaysView()
+                    } label: {
+                        LabeledContent {
+                            Text("\(holidays.count)")
+                        } label: {
+                            Label("Prázdniny a volno", systemImage: "sun.max")
                         }
                     }
                 }

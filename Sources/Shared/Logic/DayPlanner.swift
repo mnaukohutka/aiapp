@@ -97,13 +97,19 @@ enum DayPlanner {
         exams: [PlannedExam],
         homework: [PlannedHomework],
         events: [PlannedEvent],
-        useShortNames: Bool
+        useShortNames: Bool,
+        holiday: HolidayRange? = nil
     ) -> [DayItem] {
         let weekday = DayMath.weekday(of: date)
+        // O prázdninách se neučí, na ose zůstávají jen vlastní události.
+        let openLessons = holiday == nil ? lessons : []
+        let openSubstitutions = holiday == nil ? substitutions : []
+        let openExams = holiday == nil ? exams : []
+        let openHomework = holiday == nil ? homework : []
         let bellMap = bells.reduce(into: [Int: BellSlot]()) { result, bell in
             result[bell.period] = bell
         }
-        let daySubstitutions = substitutions
+        let daySubstitutions = openSubstitutions
             .filter { DayMath.isSameDay($0.date, date) }
             .reduce(into: [Int: PlannedSubstitution]()) { result, substitution in
                 result[substitution.period] = substitution
@@ -112,7 +118,7 @@ enum DayPlanner {
         var items: [DayItem] = []
         var usedPeriods = Set<Int>()
 
-        for lesson in lessons where lesson.weekday == weekday {
+        for lesson in openLessons where lesson.weekday == weekday {
             guard occurs(lesson, on: date), let bell = bellMap[lesson.period] else { continue }
             var item = makeLessonItem(
                 subjectName: lesson.subjectName,
@@ -163,7 +169,7 @@ enum DayPlanner {
             items.append(item)
         }
 
-        for exam in exams where DayMath.isSameDay(exam.date, date) {
+        for exam in openExams where DayMath.isSameDay(exam.date, date) {
             if let index = matchingIndex(for: exam.subjectName, period: exam.period, in: items) {
                 items[index].hasExam = true
             } else if let bell = bellMap[exam.period] {
@@ -183,7 +189,7 @@ enum DayPlanner {
             }
         }
 
-        for task in homework where !task.isDone && DayMath.isSameDay(task.dueDate, date) {
+        for task in openHomework where !task.isDone && DayMath.isSameDay(task.dueDate, date) {
             if let index = matchingIndex(for: task.subjectName, period: task.period, in: items) {
                 items[index].hasHomework = true
             }
@@ -304,8 +310,10 @@ enum DayPlanner {
         on date: Date,
         bells: [BellSlot],
         lessons: [PlannedLesson],
-        substitutions: [PlannedSubstitution]
+        substitutions: [PlannedSubstitution],
+        holiday: HolidayRange? = nil
     ) -> [(period: Int, start: Int, end: Int)] {
+        guard holiday == nil else { return [] }
         let weekday = DayMath.weekday(of: date)
         let bellMap = bells.reduce(into: [Int: BellSlot]()) { $0[$1.period] = $1 }
         let cancelled = Set(
@@ -328,10 +336,17 @@ enum DayPlanner {
         on date: Date,
         bells: [BellSlot],
         lessons: [PlannedLesson],
-        substitutions: [PlannedSubstitution]
+        substitutions: [PlannedSubstitution],
+        holiday: HolidayRange? = nil
     ) -> Bool {
         guard endMinute > startMinute else { return false }
-        return lessonIntervals(on: date, bells: bells, lessons: lessons, substitutions: substitutions)
+        return lessonIntervals(
+            on: date,
+            bells: bells,
+            lessons: lessons,
+            substitutions: substitutions,
+            holiday: holiday
+        )
             .contains { interval in
                 startMinute < interval.end && endMinute > interval.start
             }

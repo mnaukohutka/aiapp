@@ -18,6 +18,7 @@ struct WatchSnapshot: Codable, Equatable {
     struct Day: Codable, Equatable, Identifiable {
         var date: Date
         var items: [Item]
+        var holidayName: String?
 
         var id: Date { date }
     }
@@ -40,11 +41,13 @@ struct WatchSnapshot: Codable, Equatable {
         exams: [PlannedExam],
         homework: [PlannedHomework],
         events: [PlannedEvent],
+        holidays: [HolidayRange] = [],
         useShortNames: Bool
     ) -> WatchSnapshot {
         var snapshotDays: [Day] = []
         for offset in 0..<days {
             let date = DayMath.day(offset: offset, from: now)
+            let holiday = HolidayCalendar.range(on: date, in: holidays)
             let items = DayPlanner.items(
                 for: date,
                 bells: bells,
@@ -53,7 +56,8 @@ struct WatchSnapshot: Codable, Equatable {
                 exams: exams,
                 homework: homework,
                 events: events,
-                useShortNames: useShortNames
+                useShortNames: useShortNames,
+                holiday: holiday
             )
             snapshotDays.append(
                 Day(
@@ -71,7 +75,8 @@ struct WatchSnapshot: Codable, Equatable {
                             hasHomework: item.hasHomework,
                             isCancelled: item.isCancelled
                         )
-                    }
+                    },
+                    holidayName: holiday?.name
                 )
             )
         }

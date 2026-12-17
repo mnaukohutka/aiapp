@@ -281,3 +281,34 @@ final class EventItem {
         )
     }
 }
+
+/// Volno nastavené v nastavení (prázdniny, ředitelské volno, svátek).
+@Model
+final class Holiday {
+    var name: String
+    var startDate: Date
+    var endDate: Date
+    var iconName: String
+
+    init(
+        name: String,
+        startDate: Date,
+        endDate: Date,
+        iconName: String = "sun.max.fill"
+    ) {
+        self.name = name
+        self.startDate = DayMath.startOfDay(startDate)
+        self.endDate = DayMath.startOfDay(endDate)
+        self.iconName = iconName
+    }
+
+    var range: HolidayRange {
+        HolidayRange(
+            id: "holiday-\(name)-\(startDate.timeIntervalSince1970)",
+            name: name,
+            iconName: iconName,
+            start: DayMath.startOfDay(startDate),
+            end: DayMath.startOfDay(endDate)
+        )
+    }
+}

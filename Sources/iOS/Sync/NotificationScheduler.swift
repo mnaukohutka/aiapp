@@ -32,6 +32,7 @@ final class NotificationScheduler {
         let exams = (try? context.fetch(FetchDescriptor<Exam>())) ?? []
         let homework = (try? context.fetch(FetchDescriptor<Homework>())) ?? []
         let events = (try? context.fetch(FetchDescriptor<EventItem>())) ?? []
+        let holidays = (try? context.fetch(FetchDescriptor<Holiday>())) ?? []
 
         let planned = NotificationPlanner.plan(
             now: .now,
@@ -42,6 +43,7 @@ final class NotificationScheduler {
             exams: exams.map(\.planned),
             homework: homework.map(\.planned),
             events: events.map(\.planned),
+            holidays: holidays.map(\.range),
             preferences: settings.notifications
         )
 

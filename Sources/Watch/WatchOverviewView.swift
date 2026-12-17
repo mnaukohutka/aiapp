@@ -24,6 +24,19 @@ struct WatchOverviewView: View {
             VStack(alignment: .leading, spacing: 8) {
                 header(now: now)
 
+                if let holiday = day?.holidayName {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sun.max.fill")
+                            .font(.caption2)
+                        Text(holiday)
+                            .font(.caption2.weight(.semibold))
+                            .lineLimit(2)
+                    }
+                    .padding(.vertical, 6)
+                    .padding(.horizontal, 8)
+                    .background(Color(white: 0.15), in: .rect(cornerRadius: 10, style: .continuous))
+                }
+
                 if !store.hasData {
                     emptyState
                 } else if let current {

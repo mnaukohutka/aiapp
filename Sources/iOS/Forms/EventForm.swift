@@ -7,6 +7,7 @@ struct EventForm: View {
     @Query(sort: \BellTime.period) private var bells: [BellTime]
     @Query private var lessons: [TimetableEntry]
     @Query private var substitutions: [Substitution]
+    @Query(sort: \Holiday.startDate) private var holidays: [Holiday]
 
     @State private var title = ""
     @State private var date = DayMath.startOfDay(.now)
@@ -39,7 +40,8 @@ struct EventForm: View {
             on: date,
             bells: bells.map(\.slot),
             lessons: lessons.map(\.planned),
-            substitutions: substitutions.map(\.planned)
+            substitutions: substitutions.map(\.planned),
+            holiday: HolidayCalendar.range(on: date, in: holidays.map(\.range))
         )
     }
 

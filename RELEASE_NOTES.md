@@ -1,7 +1,7 @@
-# Osa 1.0 beta 1
+# Osa 0.1
 
-První betaverze školního plánovače Osa. Přiložená IPA je nepodepsaná, určená
-k sideloadingu (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
+První zveřejněná verze školního plánovače Osa. Přiložená IPA je nepodepsaná,
+určená k sideloadingu (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
 ## Novinky
 
@@ -20,6 +20,9 @@ k sideloadingu (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 - Písemka a úkol: automatický návrh hodiny podle rozvrhu na zvolený den.
 - Událost: ikona, čas od–do, opakování, kontrola kolizí s výukou a našeptávání
   z dříve vytvořených událostí.
+- **Prázdniny a volno**: v Nastavení nastavíš období, kdy se neučí. Osa pak
+  nezobrazuje hodiny, písemky ani úkoly, neposílá připomínky a volno respektují
+  i widgety a Apple Watch.
 - Nastavení: časy zvonění, předměty, vyučovací hodiny s periodicitou 1–4 týdny,
   zkratky, akcentová barva, notifikace (víkend předem, den předem, hodina,
   událost) včetně volby „po návratu ze školy“.
@@ -28,9 +31,9 @@ k sideloadingu (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 - Apple Watch: aktuální a následující hodina, dnešní program.
 - Světlý a tmavý režim, Liquid Glass při sestavení s iOS 26 SDK.
 
-## Známá omezení bety
+## Známá omezení
 
 - IPA není podepsaná. Notifikace, widgety a synchronizace s hodinkami vyžadují
   podpis s platným provizním profilem.
-- Synchronizace přes CloudKit není v této betě zapnutá, data jsou lokální.
+- Synchronizace přes CloudKit není v této verzi zapnutá, data jsou lokální.
 - Widgety čtou App Group kontejner; bez podpisu mohou být prázdné.

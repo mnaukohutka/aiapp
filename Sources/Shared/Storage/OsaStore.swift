@@ -22,7 +22,8 @@ enum OsaStore {
         Substitution.self,
         Exam.self,
         Homework.self,
-        EventItem.self
+        EventItem.self,
+        Holiday.self
     ])
 
     static func makeContainer() -> ModelContainer {
@@ -86,6 +87,7 @@ enum Seeder {
         for exam in (try? context.fetch(FetchDescriptor<Exam>())) ?? [] { context.delete(exam) }
         for homework in (try? context.fetch(FetchDescriptor<Homework>())) ?? [] { context.delete(homework) }
         for event in (try? context.fetch(FetchDescriptor<EventItem>())) ?? [] { context.delete(event) }
+        for holiday in (try? context.fetch(FetchDescriptor<Holiday>())) ?? [] { context.delete(holiday) }
         try? context.save()
         seedBellsIfNeeded(context: context)
     }
