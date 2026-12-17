@@ -72,5 +72,6 @@ jobs:
           else
             gh release create "$TAG" "build/${IPA_NAME}" \
               --title "Osa ${TAG#v}" \
-              --notes-file RELEASE_NOTES.md
+              --notes-file RELEASE_NOTES.md \
+              --prerelease
           fi
