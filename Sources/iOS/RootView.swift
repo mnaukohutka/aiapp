@@ -30,7 +30,6 @@ struct RootView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: AppTab = .overview
     @State private var isQuickMenuOpen = false
@@ -38,18 +37,33 @@ struct RootView: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            tabContent
-                .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+            TabView(selection: $selection) {
+                OverviewView()
+                    .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
+                    .tag(AppTab.overview)
+                PlanView()
+                    .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
+                    .tag(AppTab.plan)
+                SettingsView()
+                    .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
+                    .tag(AppTab.settings)
+            }
 
             if isQuickMenuOpen {
                 Color.black.opacity(0.12)
                     .ignoresSafeArea()
                     .onTapGesture { closeMenu() }
                     .transition(.opacity)
+            }
 
+            plusButton
+                .padding(.trailing, 16)
+                .padding(.bottom, plusBottomPadding)
+
+            if isQuickMenuOpen {
                 quickMenu
-                    .padding(.trailing, barInset)
-                    .padding(.bottom, 94)
+                    .padding(.trailing, 16)
+                    .padding(.bottom, plusBottomPadding + 62)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -72,71 +86,27 @@ struct RootView: View {
             WatchSyncService.shared.activate()
             await NotificationScheduler.shared.prepare(context: context, settings: settings)
             WatchSyncService.shared.send(context: context, settings: settings)
+            WidgetBridge.refresh(context: context)
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             NotificationScheduler.shared.reschedule(context: context, settings: settings)
             WatchSyncService.shared.send(context: context, settings: settings)
+            WidgetBridge.refresh(context: context)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+            WidgetBridge.refresh(context: context)
+        }
+        .onChange(of: settings.useShortNames) { _, _ in
+            WidgetBridge.refresh(context: context)
         }
     }
 
-    /// Všechny záložky zůstávají naživu, aby si držely stav (datum, filtr, pozici).
-    private var tabContent: some View {
-        ZStack {
-            OverviewView()
-                .opacity(selection == .overview ? 1 : 0)
-                .allowsHitTesting(selection == .overview)
-                .accessibilityHidden(selection != .overview)
-            PlanView()
-                .opacity(selection == .plan ? 1 : 0)
-                .allowsHitTesting(selection == .plan)
-                .accessibilityHidden(selection != .plan)
-            SettingsView()
-                .opacity(selection == .settings ? 1 : 0)
-                .allowsHitTesting(selection == .settings)
-                .accessibilityHidden(selection != .settings)
-        }
-    }
-
-    private var barInset: CGFloat { sizeClass == .regular ? 60 : 24 }
-
-    private var bottomBar: some View {
-        HStack(spacing: 6) {
-            ForEach(AppTab.allCases) { tab in
-                tabButton(tab)
-            }
-            plusButton
-        }
-        .padding(6)
-        .osaGlass(cornerRadius: 32)
-        .padding(.horizontal, sizeClass == .regular ? 140 : 14)
-        .padding(.bottom, 6)
-    }
-
-    private func tabButton(_ tab: AppTab) -> some View {
-        Button {
-            Haptics.impact(.light)
-            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { selection = tab }
-        } label: {
-            VStack(spacing: 2) {
-                Image(systemName: tab.iconName)
-                    .font(.system(size: 17, weight: .semibold))
-                Text(tab.title)
-                    .font(.caption2.weight(.medium))
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 7)
-            .foregroundStyle(selection == tab ? Color(palette: settings.accent) : Color.secondary)
-            .background {
-                if selection == tab {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(Color(palette: settings.accent).opacity(0.14))
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(tab.title)
-        .accessibilityAddTraits(selection == tab ? .isSelected : [])
+    /// Na iOS 26 je lišta záložek plovoucí, takže tlačítko + sedí na její úrovni.
+    /// Na starším systému by se překrývalo se záložkou, proto je o kus výš.
+    private var plusBottomPadding: CGFloat {
+        if #available(iOS 26.0, *) { return 51 }
+        return 93
     }
 
     private var plusButton: some View {

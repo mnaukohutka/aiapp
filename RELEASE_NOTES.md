@@ -1,26 +1,27 @@
-# Osa 0.4 — Živá Osa
+# Osa 0.5 — oprava widgetů a návrat nativní lišty
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
-## Novinky
+## Opravy
 
-- **Pulzující teď**: na časové ose dýchá světelný bod přesně v místě, kde
-  právě stojí aktuální čas. Respektuje Reduce Motion.
-- **Haptika a pohyb**: odškrtnutí domácího úkolu cvakne úspěchem, ikona
-  poskočí a písmeno se pružinově překlopí. Funguje v Plánu i v detailu hodiny.
-- **Kontextový pozdrav**: místo univerzálního „Pěkný den“ aplikace reaguje na
-  realitu — „Dneska čistý štít“, „Dnes jedna písemka“, „Ještě kousek a je
-  víkend“, „Volno“. Pod pozdravem je shrnutí dne.
-- **Atmosféra dne**: pozadí Přehledu se jemně zabarvuje podle denní doby —
-  ráno chladné, dopoledne svěží, odpoledne teplé, večer klidné.
-- **Odpočet svobody**: pod osou běží „Do konce školy 1 h 15 min“, v pátek
-  „Do víkendu“. Po skončení školy se v pátek ukáže „Víkend je tady“.
+- **Widgety**: aplikace po každé změně dat zapíše snímek do sdíleného úložiště
+  (app group) a zavolá `WidgetCenter.reloadAllTimelines()`. Widget už neotvírá
+  databázi, čte hotový JSON, takže se načte rychle a nepadá.
+  Snímek se obnovuje při startu, po každém uložení, po návratu do aplikace
+  a po přepnutí zkratek. Widgety respektují nastavení zkratek předmětů.
+- **Hlavní nabídka**: zpět nativní lišta záložek (TabView). Tlačítko + sedí na
+  její úrovni; na iOS 26 se zarovná k plovoucí liště, na starším systému je
+  o kus výš, aby nepřekrývalo záložku Nastavení.
+- Nabídka rychlých akcí se otevírá nad tlačítkem +.
+
+## Z 0.4
+
+- Pulzující bod aktuálního času, haptika a pružinové odškrtnutí úkolů.
+- Kontextový pozdrav, atmosféra dne, odpočet do konce školy a do víkendu.
 
 ## Z 0.3
 
-- Detail hodiny po klepnutí na osu, předvyplnění písemky i úkolu.
-- Našeptávání témat a zadání, náhled učitele a místnosti.
-- Plovoucí spodní lišta se záložkami a tlačítkem + na stejné úrovni.
+- Detail hodiny, našeptávání témat a zadání, předvyplnění písemky i úkolu.
 
 ## Z 0.2
 
@@ -28,6 +29,7 @@ Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple
 
 ## Známá omezení
 
-- IPA není podepsaná. Notifikace, widgety a synchronizace s hodinkami vyžadují
-  podpis s platným provizním profilem.
-- CloudKit synchronizace není zapnutá, data jsou lokální.
+- Widgety a Apple Watch potřebují app group `group.com.osa.app` v podpisovém
+  profilu. U nepodepsané bety se data do widgetů nedostanou, protože systém
+  sdílený kontejner nepovolí.
+- Notifikace vyžadují povolení; bez podpisu je aplikace po čase vyprší.

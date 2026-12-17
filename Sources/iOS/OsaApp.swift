@@ -17,6 +17,7 @@ struct OsaApp: App {
             }
             .environment(settings)
             .tint(Color(palette: settings.accent))
+            .onAppear { WidgetBridge.refresh(context: container.mainContext) }
         }
         .modelContainer(container)
     }

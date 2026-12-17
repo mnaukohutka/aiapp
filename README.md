@@ -19,12 +19,13 @@ plynule vybarvuje podle aktuálního času.
 - **Nastavení** – časy zvonění, předměty, vyučovací hodiny s periodicitou,
   prázdniny a volno, zkratky, akcentová barva, akce pro dlouhé podržení,
   notifikace.
-- **Tlačítko +** – sedí ve spodní liště vedle záložek. Krátké klepnutí otevře
+- **Tlačítko +** – sedí na úrovni nativní lišty záložek. Krátké klepnutí otevře
   nabídku (Suplování, Domácí úkol, Písemka, Událost), dlouhé podržení rovnou
   spustí zvolenou akci.
 - **Našeptávání** – formuláře nabízejí dřívější témata písemek a zadání úkolů
   u stejného předmětu a u vybraného předmětu rovnou ukážou učitele a místnost.
-- **Widgety** – Dnešní rozvrh a Písemky a úkoly ve všech velikostech: malý,
+- **Widgety** – Dnešní rozvrh a Písemky a úkoly se aktualizují po každé změně
+  dat (sdílený JSON snímek v app group) a podporují všechny velikosti: malý,
   střední, velký, extra velký na iPadu a kruhový, obdélníkový i řádkový náhled
   na zamykací obrazovce.
 - **iPad** – rozhraní se přizpůsobí šířce: postranní lišta místo spodní lišty
@@ -64,12 +65,12 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-0.4.ipa
+make ipa       # zabalí archiv do build/Osa-0.5.ipa
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v0.4` obsahuje nepodepsané `Osa-0.4.ipa`. Takové IPA
+Release `v0.5` obsahuje nepodepsané `Osa-0.5.ipa`. Takové IPA
 nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.

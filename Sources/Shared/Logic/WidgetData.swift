@@ -1,45 +1,62 @@
 import Foundation
 import SwiftData
 
-struct WidgetLesson: Identifiable {
-    let id: String
-    let title: String
-    let subtitle: String
-    let iconName: String
-    let colorHex: String
-    let time: String
-    let hasExam: Bool
-    let hasHomework: Bool
-    let isCancelled: Bool
+/// Zjednodušená data pro widgety. Vzniká v aplikaci, ukládá se do sdíleného
+/// úložiště jako JSON a widget si ji jen přečte — neotvírá databázi.
+struct WidgetLesson: Identifiable, Codable, Equatable {
+    var id: String
+    var title: String
+    var subtitle: String
+    var iconName: String
+    var colorHex: String
+    var time: String
+    var hasExam: Bool
+    var hasHomework: Bool
+    var isCancelled: Bool
 }
 
-struct WidgetTask: Identifiable {
-    enum Kind {
+struct WidgetTask: Identifiable, Codable, Equatable {
+    enum Kind: String, Codable {
         case exam
         case homework
     }
 
-    let id: String
-    let kind: Kind
-    let subject: String
-    let detail: String
-    let dateLabel: String
-    let timeLabel: String
-    let colorHex: String
-    let sortDate: Date
+    var id: String
+    var kind: Kind
+    var subject: String
+    var detail: String
+    var dateLabel: String
+    var timeLabel: String
+    var colorHex: String
+    var sortDate: Date
 }
 
-struct WidgetData {
+struct WidgetData: Codable, Equatable {
     var lessons: [WidgetLesson] = []
     var tasks: [WidgetTask] = []
     var holidayName: String? = nil
+    var generatedAt: Date = .now
 
     var hasContent: Bool { !lessons.isEmpty || !tasks.isEmpty }
 
-    static func load(now: Date = .now) -> WidgetData {
-        let container = OsaStore.makeContainer()
-        let context = ModelContext(container)
+    static let cacheKey = "osa.widget.data.v2"
 
+    /// Přečte poslední snímek. Když chybí, zkusí databázi (např. první spuštění).
+    static func load(now: Date = .now) -> WidgetData {
+        if let data = AppGroup.defaults.data(forKey: cacheKey),
+           let cached = try? JSONDecoder().decode(WidgetData.self, from: data) {
+            return cached
+        }
+        return make(now: now, context: ModelContext(OsaStore.makeContainer()))
+    }
+
+    /// Uloží snímek do sdíleného úložiště, odkud ho čte widget.
+    func store() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        AppGroup.defaults.set(data, forKey: Self.cacheKey)
+    }
+
+    static func make(now: Date = .now, context: ModelContext) -> WidgetData {
         let bells = (try? context.fetch(FetchDescriptor<BellTime>())) ?? []
         let entries = (try? context.fetch(FetchDescriptor<TimetableEntry>())) ?? []
         let substitutions = (try? context.fetch(FetchDescriptor<Substitution>())) ?? []
@@ -50,6 +67,7 @@ struct WidgetData {
 
         let bellMap = bells.reduce(into: [Int: BellSlot]()) { $0[$1.period] = $1.slot }
         let today = DayMath.startOfDay(now)
+        let holiday = HolidayCalendar.range(on: today, in: holidays.map(\.range))
 
         let items = DayPlanner.items(
             for: today,
@@ -59,8 +77,8 @@ struct WidgetData {
             exams: exams.map(\.planned),
             homework: homework.map(\.planned),
             events: events.map(\.planned),
-            useShortNames: false,
-            holiday: HolidayCalendar.range(on: today, in: holidays.map(\.range))
+            useShortNames: SettingsStore.shared.useShortNames,
+            holiday: holiday
         )
 
         let lessons = items.map { item in
@@ -70,7 +88,7 @@ struct WidgetData {
                 subtitle: item.subtitle,
                 iconName: item.iconName,
                 colorHex: Palette.color(for: item.colorName).hex,
-                time: "\(DayMath.timeString(item.startMinute))",
+                time: DayMath.timeString(item.startMinute),
                 hasExam: item.hasExam,
                 hasHomework: item.hasHomework,
                 isCancelled: item.isCancelled
@@ -106,13 +124,25 @@ struct WidgetData {
                 )
             )
         }
-
         tasks.sort { $0.sortDate < $1.sortDate }
 
         return WidgetData(
             lessons: lessons,
             tasks: Array(tasks.prefix(8)),
-            holidayName: HolidayCalendar.range(on: today, in: holidays.map(\.range))?.name
+            holidayName: holiday?.name,
+            generatedAt: now
         )
     }
 }
+
+#if os(iOS)
+import WidgetKit
+
+/// Jediné místo, které obnovuje widgety. Volá se po každé změně dat.
+enum WidgetBridge {
+    static func refresh(context: ModelContext, now: Date = .now) {
+        WidgetData.make(now: now, context: context).store()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+#endif
