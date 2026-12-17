@@ -8,6 +8,9 @@ struct DayStrip: View {
 
     private let range = -3...17
 
+    @ScaledMetric(relativeTo: .title3) private var cellWidth: CGFloat = 46
+    @ScaledMetric(relativeTo: .title3) private var cellHeight: CGFloat = 66
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
@@ -32,6 +35,14 @@ struct DayStrip: View {
         }
     }
 
+    private func accessibilityState(isToday: Bool, hasExam: Bool, hasHomework: Bool) -> String {
+        var parts: [String] = []
+        if isToday { parts.append("Dnes") }
+        if hasExam { parts.append("písemka") }
+        if hasHomework { parts.append("domácí úkol") }
+        return parts.joined(separator: ", ")
+    }
+
     private func cell(for day: Date) -> some View {
         let isToday = DayMath.isSameDay(day, .now)
         let isSelected = DayMath.isSameDay(day, selectedDate)
@@ -44,7 +55,7 @@ struct DayStrip: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(isToday ? Color.osaToday : (hasExam ? Color.osaExam : Color.secondary))
             Text("\(number)")
-                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .font(.system(.title3, design: .rounded, weight: .semibold))
                 .foregroundStyle(isSelected ? Color.white : Color.primary)
             HStack(spacing: 3) {
                 if hasExam {
@@ -56,7 +67,7 @@ struct DayStrip: View {
             }
             .frame(height: 5)
         }
-        .frame(width: 46, height: 66)
+        .frame(width: cellWidth, height: cellHeight)
         .background {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(isSelected ? accent : (isToday ? Color.osaToday.opacity(0.12) : Color.clear))
@@ -67,6 +78,7 @@ struct DayStrip: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(DayMath.weekdayLong(DayMath.weekday(of: day))) \(DayMath.dayNumber(day))")
-        .accessibilityValue(isToday ? "Dnes" : "")
+        .accessibilityValue(accessibilityState(isToday: isToday, hasExam: hasExam, hasHomework: hasHomework))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

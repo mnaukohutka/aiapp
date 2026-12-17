@@ -44,6 +44,7 @@ struct BellTimesView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .accessibilityLabel("Přidat čas zvonění")
             }
         }
         .sheet(item: $editing) { bell in

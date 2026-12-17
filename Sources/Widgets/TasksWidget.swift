@@ -31,6 +31,7 @@ struct TasksWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "OsaTasks", provider: TasksProvider()) { entry in
             TasksWidgetView(entry: entry)
+                .widgetURL(URL(string: "osa://plan"))
                 .containerBackground(for: .widget) {
                     Color(uiColor: .systemBackground)
                 }

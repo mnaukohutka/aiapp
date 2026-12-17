@@ -117,7 +117,7 @@ struct SettingsView: View {
 
                 Section("O aplikaci") {
                     LabeledContent("Verze", value: version)
-                    LabeledContent("Beta", value: "1")
+                    LabeledContent("Kanál", value: "Beta")
                     Text("Osa — školní plánovač postavený na rozvrhu, písemkách a domácích úkolech.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

@@ -50,6 +50,7 @@ struct TimetableView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .accessibilityLabel("Přidat hodinu")
             }
         }
         .sheet(item: $editing) { entry in

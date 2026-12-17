@@ -12,6 +12,12 @@ Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple
 - Widgety respektují přebarvování na zamykací obrazovce (`widgetAccentable`,
   `widgetRenderingMode`), nespoléhají jen na barvu.
 - Prázdniny a volno zůstávají: bez hodin, písemek, úkolů i připomínek.
+- **Přístupnost**: VoiceOver popisuje každou hodinu celou větou (čas, předmět,
+  učitel, písemka, úkol, suplování), přepínač dnů hlásí stavy a den v týdnu,
+  tlačítka ikon mají popisky. Přepínač dnů roste s Dynamic Type.
+- **Reduce Motion**: pozdrav, nabídka i přechody respektují omezení pohybu.
+- **Deep links**: klepnutí na widget otevře Přehled, na widget úkolů Plán.
+- Build 4.
 
 ## Z 0.1
 

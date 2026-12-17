@@ -32,6 +32,7 @@ struct TodayScheduleWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "OsaTodaySchedule", provider: TodayScheduleProvider()) { entry in
             TodayScheduleWidgetView(entry: entry)
+                .widgetURL(URL(string: "osa://overview"))
                 .containerBackground(for: .widget) {
                     Color(uiColor: .systemBackground)
                 }

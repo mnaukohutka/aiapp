@@ -3,6 +3,7 @@ import SwiftData
 
 struct OverviewView: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \BellTime.period) private var bells: [BellTime]
     @Query private var lessons: [TimetableEntry]
     @Query private var substitutions: [Substitution]
@@ -36,7 +37,7 @@ struct OverviewView: View {
         }
         .task {
             try? await Task.sleep(for: .seconds(1.6))
-            withAnimation(.smooth(duration: 0.45)) { showGreeting = false }
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { showGreeting = false }
         }
     }
 
@@ -160,7 +161,7 @@ struct GreetingView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(greeting)
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
             Text("\(DayMath.weekdayLong(DayMath.weekday(of: date))) \(DayMath.dayNumber(date))")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -183,7 +184,7 @@ struct EmptyDayView: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: holiday?.iconName ?? "cup.and.saucer.fill")
-                .font(.system(size: 34, weight: .regular))
+                .font(.system(.largeTitle, weight: .regular))
                 .foregroundStyle(.tertiary)
             Text(title)
                 .font(.headline)

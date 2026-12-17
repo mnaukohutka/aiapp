@@ -106,7 +106,21 @@ struct TimelineRow: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var accessibilityLabel: String {
+        var parts = [
+            "\(DayMath.timeString(item.startMinute)) až \(DayMath.timeString(item.endMinute))",
+            item.title
+        ]
+        if !item.subtitle.isEmpty { parts.append(item.subtitle) }
+        if item.hasExam { parts.append("písemka") }
+        if item.hasHomework { parts.append("domácí úkol") }
+        if item.isSubstitution { parts.append("suplování") }
+        if item.isCancelled { parts.append("hodina odpadá") }
+        return parts.joined(separator: ", ")
     }
 }
 

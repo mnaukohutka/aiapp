@@ -62,6 +62,7 @@ struct HolidaysView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .accessibilityLabel("Přidat volno")
             }
         }
         .sheet(item: $editing) { holiday in

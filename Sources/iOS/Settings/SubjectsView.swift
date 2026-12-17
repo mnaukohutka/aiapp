@@ -63,6 +63,7 @@ struct SubjectsView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .accessibilityLabel("Přidat předmět")
             }
         }
         .sheet(item: $editing) { subject in

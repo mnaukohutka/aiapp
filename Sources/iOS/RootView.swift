@@ -13,6 +13,7 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: AppTab = .overview
     @State private var isQuickMenuOpen = false
     @State private var activeAction: QuickActionKind?
@@ -38,7 +39,18 @@ struct RootView: View {
             .padding(.trailing, sizeClass == .regular ? 32 : 20)
             .padding(.bottom, sizeClass == .regular ? 28 : 74)
         }
-        .animation(.snappy(duration: 0.22), value: isQuickMenuOpen)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isQuickMenuOpen)
+        .onOpenURL { url in
+            guard url.scheme == "osa" else { return }
+            switch url.host {
+            case "plan": selection = .plan
+            case "settings": selection = .settings
+            case "new":
+                let kind = url.pathComponents.dropFirst().first.flatMap(QuickActionKind.init(rawValue:))
+                activeAction = kind ?? settings.longPressAction
+            default: selection = .overview
+            }
+        }
         .sheet(item: $activeAction) { action in
             QuickActionSheet(kind: action)
         }
