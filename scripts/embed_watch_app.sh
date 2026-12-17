@@ -11,19 +11,34 @@ fi
 DEST_DIR="${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Watch"
 DEST="${DEST_DIR}/${WATCH_NAME}"
 
+CANDIDATES=(
+  "${SYMROOT:-}/${CONFIGURATION}-watchos/${WATCH_NAME}"
+  "${OBJROOT:-}/UninstalledProducts/watchos/${WATCH_NAME}"
+  "${TARGET_BUILD_DIR}/../${CONFIGURATION}-watchos/${WATCH_NAME}"
+  "${BUILT_PRODUCTS_DIR}/${WATCH_NAME}"
+)
+
 SRC=""
-for candidate in \
-  "${TARGET_BUILD_DIR}/../${CONFIGURATION}-watchos/${WATCH_NAME}" \
-  "${TARGET_BUILD_DIR}/../${CONFIGURATION}-watchsimulator/${WATCH_NAME}" \
-  "${BUILT_PRODUCTS_DIR}/${WATCH_NAME}"; do
-  if [ -d "${candidate}" ]; then
-    SRC="${candidate}"
-    break
-  fi
+# Watch target se muze dopocitavat paralelne, chvili pockame.
+for _ in $(seq 1 30); do
+  for candidate in "${CANDIDATES[@]}"; do
+    if [ -d "${candidate}" ]; then
+      SRC="${candidate}"
+      break 2
+    fi
+  done
+  sleep 1
 done
 
 if [ -z "${SRC}" ]; then
-  SRC="$(find "$(dirname "${TARGET_BUILD_DIR}")" -maxdepth 3 -name "${WATCH_NAME}" -type d 2>/dev/null | head -n 1)"
+  for root in "${SYMROOT:-}" "${OBJROOT:-}" "$(dirname "${TARGET_BUILD_DIR}")"; do
+    [ -n "${root}" ] || continue
+    found="$(find "${root}" -maxdepth 4 -name "${WATCH_NAME}" -type d 2>/dev/null | head -n 1)"
+    if [ -n "${found}" ]; then
+      SRC="${found}"
+      break
+    fi
+  done
 fi
 
 if [ -z "${SRC}" ]; then
