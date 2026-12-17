@@ -39,12 +39,16 @@ struct WidgetData: Codable, Equatable {
 
     var hasContent: Bool { !lessons.isEmpty || !tasks.isEmpty }
 
+    /// Žádná data vůbec — typicky když se aplikace ještě neotevřela.
+    var isEmptyDataset: Bool { lessons.isEmpty && tasks.isEmpty && holidayName == nil }
+
     static let cacheKey = "osa.widget.data.v2"
 
     /// Přečte poslední snímek. Když chybí, zkusí databázi (např. první spuštění).
     static func load(now: Date = .now) -> WidgetData {
         if let data = AppGroup.defaults.data(forKey: cacheKey),
-           let cached = try? JSONDecoder().decode(WidgetData.self, from: data) {
+           let cached = try? JSONDecoder().decode(WidgetData.self, from: data),
+           DayMath.isSameDay(cached.generatedAt, now) {
             return cached
         }
         return make(now: now, context: ModelContext(OsaStore.makeContainer()))

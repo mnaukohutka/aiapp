@@ -143,11 +143,15 @@ struct TodayScheduleWidgetView: View {
 
             if lessons.isEmpty {
                 Spacer()
-                Text(entry.data.holidayName ?? "Volný den")
-                    .font(.subheadline.weight(.semibold))
-                Text(entry.data.holidayName == nil ? "Žádné hodiny." : "Prázdniny, žádné hodiny.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                if entry.data.isEmptyDataset {
+                    hint
+                } else {
+                    Text(entry.data.holidayName ?? "Volný den")
+                        .font(.subheadline.weight(.semibold))
+                    Text(entry.data.holidayName == nil ? "Žádné hodiny." : "Prázdniny, žádné hodiny.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
             } else {
                 ForEach(Array(lessons.prefix(family == .systemSmall ? 3 : 5))) { lesson in
@@ -163,11 +167,15 @@ struct TodayScheduleWidgetView: View {
             header
             if lessons.isEmpty {
                 Spacer()
-                Text(entry.data.holidayName ?? "Volný den")
-                    .font(.headline)
-                Text("Žádné hodiny.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if entry.data.isEmptyDataset {
+                    hint
+                } else {
+                    Text(entry.data.holidayName ?? "Volný den")
+                        .font(.headline)
+                    Text("Žádné hodiny.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
             } else {
                 ForEach(Array(lessons.prefix(limit))) { lesson in
@@ -183,11 +191,15 @@ struct TodayScheduleWidgetView: View {
             header
             if lessons.isEmpty {
                 Spacer()
-                Text(entry.data.holidayName ?? "Volný den")
-                    .font(.title3.weight(.semibold))
-                Text("Žádné hodiny.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                if entry.data.isEmptyDataset {
+                    hint
+                } else {
+                    Text(entry.data.holidayName ?? "Volný den")
+                        .font(.title3.weight(.semibold))
+                    Text("Žádné hodiny.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
             } else {
                 LazyVGrid(
@@ -201,6 +213,21 @@ struct TodayScheduleWidgetView: View {
                 }
                 Spacer(minLength: 0)
             }
+        }
+    }
+
+    /// Prázdný widget nemá vypadat jako volný den — poradí, co udělat.
+    private var hint: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Image(systemName: "calendar.badge.plus")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text("Otevři Osu")
+                .font(.subheadline.weight(.semibold))
+            Text("Rozvrh se načte po otevření aplikace.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

@@ -143,8 +143,17 @@ struct TasksWidgetView: View {
 
             if tasks.isEmpty {
                 Spacer()
-                Text("Nic naplánováno")
-                    .font(.subheadline.weight(.semibold))
+                if entry.data.isEmptyDataset {
+                    Text("Otevři Osu")
+                        .font(.subheadline.weight(.semibold))
+                    Text("Písemky a úkoly se načtou po otevření aplikace.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("Nic naplánováno")
+                        .font(.subheadline.weight(.semibold))
+                }
                 Spacer()
             } else {
                 ForEach(Array(tasks.prefix(limit))) { task in
@@ -163,8 +172,16 @@ struct TasksWidgetView: View {
 
             if tasks.isEmpty {
                 Spacer()
-                Text("Nic naplánováno")
-                    .font(.title3.weight(.semibold))
+                if entry.data.isEmptyDataset {
+                    Text("Otevři Osu")
+                        .font(.title3.weight(.semibold))
+                    Text("Písemky a úkoly se načtou po otevření aplikace.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Nic naplánováno")
+                        .font(.title3.weight(.semibold))
+                }
                 Spacer()
             } else {
                 LazyVGrid(

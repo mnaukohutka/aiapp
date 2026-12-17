@@ -13,6 +13,11 @@ Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple
   její úrovni; na iOS 26 se zarovná k plovoucí liště, na starším systému je
   o kus výš, aby nepřekrývalo záložku Nastavení.
 - Nabídka rychlých akcí se otevírá nad tlačítkem +.
+- Snímek pro widgety se počítá znovu, když je z jiného dne, takže widget
+  nezůstane viset na včerejším rozvrhu.
+- Prázdný widget už neříká „Volný den“, ale poradí „Otevři Osu“ — pozná totiž
+  rozdíl mezi volným dnem a chybějícími daty.
+- Build 8.
 
 ## Z 0.4
 
