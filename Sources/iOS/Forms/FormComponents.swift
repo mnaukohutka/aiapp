@@ -1,0 +1,124 @@
+import SwiftUI
+import SwiftData
+
+/// Výběr předmětu s možností založit nový. Používá se ve všech formulářích.
+struct SubjectField: View {
+    @Environment(\.modelContext) private var context
+
+    @Binding var subjectName: String
+    @Binding var subjectShort: String
+    let subjects: [Subject]
+    var allowsNewSubject: Bool = true
+    var onSelect: ((Subject) -> Void)?
+
+    @State private var showNewSubjectAlert = false
+    @State private var newSubjectName = ""
+
+    var body: some View {
+        Picker("Předmět", selection: $subjectName) {
+            if subjectName.isEmpty {
+                Text("Vybrat").tag("")
+            }
+            ForEach(subjects) { subject in
+                Text(subject.name).tag(subject.name)
+            }
+            if !subjectName.isEmpty, !subjects.contains(where: { $0.name == subjectName }) {
+                Text(subjectName).tag(subjectName)
+            }
+        }
+        .onChange(of: subjectName) { _, newValue in
+            guard let subject = subjects.first(where: {
+                Palette.normalized($0.name) == Palette.normalized(newValue)
+            }) else { return }
+            subjectShort = subject.shortName
+            onSelect?(subject)
+        }
+
+        if allowsNewSubject {
+            Button {
+                showNewSubjectAlert = true
+            } label: {
+                Label("Nový předmět", systemImage: "plus.circle")
+            }
+            .alert("Nový předmět", isPresented: $showNewSubjectAlert) {
+                TextField("Název", text: $newSubjectName)
+                Button("Přidat") { createSubject() }
+                Button("Zrušit", role: .cancel) { newSubjectName = "" }
+            }
+        }
+    }
+
+    private func createSubject() {
+        let trimmed = newSubjectName.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        let subject = Subject(name: trimmed)
+        context.insert(subject)
+        try? context.save()
+        subjectName = trimmed
+        subjectShort = subject.shortName
+        onSelect?(subject)
+        newSubjectName = ""
+    }
+}
+
+struct PeriodField: View {
+    @Binding var period: Int
+    let bells: [BellTime]
+
+    var body: some View {
+        Picker("Hodina", selection: $period) {
+            ForEach(bells.isEmpty ? [1] : bells.map(\.period), id: \.self) { value in
+                if let bell = bells.first(where: { $0.period == value }) {
+                    Text("\(value). hodina · \(DayMath.timeString(bell.startMinute))")
+                        .tag(value)
+                } else {
+                    Text("\(value). hodina").tag(value)
+                }
+            }
+        }
+    }
+}
+
+/// Hlavička formuláře se stejným chováním u všech rychlých akcí.
+struct FormSheet<Content: View>: View {
+    let title: String
+    let saveTitle: String
+    let canSave: Bool
+    let onSave: () -> Void
+    let content: Content
+
+    @Environment(\.dismiss) private var dismiss
+
+    init(
+        title: String,
+        saveTitle: String,
+        canSave: Bool,
+        onSave: @escaping () -> Void,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.saveTitle = saveTitle
+        self.canSave = canSave
+        self.onSave = onSave
+        self.content = content()
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                content
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Zrušit") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(saveTitle, action: onSave)
+                        .disabled(!canSave)
+                }
+            }
+        }
+    }
+}

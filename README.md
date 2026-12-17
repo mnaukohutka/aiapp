@@ -1,1 +1,90 @@
-# aiapp
+# Osa
+
+Nativní iOS a watchOS plánovač pro školáky. Stojí na rozvrhu hodin, ke kterému se
+připojují písemky, domácí úkoly, suplování a běžné události.
+
+Středobodem aplikace je časová osa dne. Kolečka a ovály na levém okraji nesou
+ikonu předmětu, barva se generuje deterministicky z názvu a osa se v průběhu dne
+plynule vybarvuje podle aktuálního času.
+
+## Co aplikace umí
+
+- **Přehled** – denní časová osa, přepínač dnů se zeleným dneškem, červenými
+  písemkami a oranžovými úkoly, úvodní pozdrav.
+- **Plán** – všechny písemky a úkoly chronologicky, filtr Vše / Písemky / Úkoly,
+  odškrtávání úkolů.
+- **Nastavení** – časy zvonění, předměty, vyučovací hodiny s periodicitou,
+  zkratky, akcentová barva, akce pro dlouhé podržení, notifikace.
+- **Tlačítko +** – krátké klepnutí otevře nabídku (Suplování, Domácí úkol,
+  Písemka, Událost), dlouhé podržení rovnou spustí zvolenou akci.
+- **Widgety** – Dnešní rozvrh a Písemky a úkoly (včetně zamykací obrazovky).
+- **Apple Watch** – aktuální a následující hodina, dnešní program.
+
+## Požadavky
+
+- macOS s Xcode 16 nebo novějším (iOS 17 SDK, watchOS 10 SDK).
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) – `brew install xcodegen`.
+- Cílové systémy: iOS 17+, watchOS 10+.
+
+Liquid Glass se použije automaticky, když projekt sestavíš Xcode 26 a novějším
+(SDK s iOS 26). Na starším SDK se použije systémový materiál.
+
+## Sestavení
+
+```bash
+brew install xcodegen
+xcodegen generate
+open Osa.xcodeproj
+```
+
+Nebo z terminálu:
+
+```bash
+make project   # vygeneruje Osa.xcodeproj
+make build     # build pro simulátor
+make archive   # release archiv bez podpisu
+make ipa       # zabalí archiv do build/Osa-1.0-beta1.ipa
+```
+
+## Nepodepsaná beta (IPA)
+
+Release `v1.0-beta1` obsahuje nepodepsané `Osa-1.0-beta1.ipa`. Takové IPA
+nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
+Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
+platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.
+
+Notifikace, widgety a Apple Watch fungují naplno až po podpisu s platným
+provizním profilem. U nepodepsané bety se data ukládají do lokálního úložiště
+aplikace místo sdíleného App Group kontejneru, takže widgety mohou být prázdné.
+
+## Struktura
+
+```
+Sources/
+  Shared/        modely SwiftData, logika rozvrhu, barvy, notifikace, snapshot pro Watch
+  iOS/           SwiftUI aplikace (Přehled, Plán, Nastavení, formuláře, onboarding)
+  Widgets/       dva widgety (WidgetKit)
+  Watch/         watchOS aplikace + příjem dat přes WatchConnectivity
+Resources/       assety, Info.plist a entitlements (generuje XcodeGen)
+Tools/           generátor ikony
+scripts/         build IPA, vložení watch aplikace do bundlu
+project.yml      definice projektu pro XcodeGen
+```
+
+## Architektura
+
+- **SwiftData** – `Subject`, `BellTime`, `TimetableEntry`, `Substitution`,
+  `Exam`, `Homework`, `EventItem`. Úložiště je v App Group
+  `group.com.osa.app`, aby ho viděly widgety.
+- **Deterministické barvy** – FNV-1a hash normalizovaného názvu (bez diakritiky
+  a mezer) namapovaný na paletu s dobrým kontrastem.
+- **Časová osa** – `TimelineLayout` počítá poměrové výšky prvků a mezer.
+  Mezera delší než 2 h se kreslí čerchovaně a zastropuje se na 2,5 h.
+  Vybarvování je čistá funkce času, takže běží plynule v `TimelineView`.
+- **Watch** – iPhone posílá zjednodušený `WatchSnapshot` přes
+  `updateApplicationContext`, hodinky si ho drží v `UserDefaults`.
+
+## Testy logiky
+
+Čistou logiku (kalendář, barvy, rozvržení osy, plánování dne, notifikace,
+snapshot) lze ověřit i mimo Xcode, protože nezávisí na SwiftUI ani SwiftData.

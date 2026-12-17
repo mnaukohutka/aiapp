@@ -1,0 +1,283 @@
+import Foundation
+import SwiftData
+
+/// Předmět jako šablona. Z něj se předvyplňují nové hodiny v rozvrhu.
+@Model
+final class Subject {
+    var name: String
+    var shortName: String
+    var teacher: String
+    var teacherShort: String
+    var room: String
+    var iconName: String
+    var createdAt: Date
+
+    init(
+        name: String,
+        shortName: String = "",
+        teacher: String = "",
+        teacherShort: String = "",
+        room: String = "",
+        iconName: String = "book.closed.fill",
+        createdAt: Date = .now
+    ) {
+        self.name = name
+        self.shortName = shortName
+        self.teacher = teacher
+        self.teacherShort = teacherShort
+        self.room = room
+        self.iconName = iconName
+        self.createdAt = createdAt
+    }
+}
+
+/// Čas zvonění jedné vyučovací hodiny.
+@Model
+final class BellTime {
+    var period: Int
+    var startMinute: Int
+    var endMinute: Int
+
+    init(period: Int, startMinute: Int, endMinute: Int) {
+        self.period = period
+        self.startMinute = startMinute
+        self.endMinute = endMinute
+    }
+
+    var slot: BellSlot {
+        BellSlot(period: period, startMinute: startMinute, endMinute: endMinute)
+    }
+}
+
+/// Jedna hodina stálého rozvrhu. Stejný předmět může mít v různé dny jinou učebnu.
+@Model
+final class TimetableEntry {
+    var weekday: Int
+    var period: Int
+    var subjectName: String
+    var subjectShort: String
+    var teacher: String
+    var teacherShort: String
+    var room: String
+    var iconName: String
+    var repeatWeeks: Int
+    var anchorDate: Date
+    var createdAt: Date
+
+    init(
+        weekday: Int,
+        period: Int,
+        subjectName: String,
+        subjectShort: String = "",
+        teacher: String = "",
+        teacherShort: String = "",
+        room: String = "",
+        iconName: String = "book.closed.fill",
+        repeatWeeks: Int = 1,
+        anchorDate: Date = .now,
+        createdAt: Date = .now
+    ) {
+        self.weekday = weekday
+        self.period = period
+        self.subjectName = subjectName
+        self.subjectShort = subjectShort
+        self.teacher = teacher
+        self.teacherShort = teacherShort
+        self.room = room
+        self.iconName = iconName
+        self.repeatWeeks = repeatWeeks
+        self.anchorDate = anchorDate
+        self.createdAt = createdAt
+    }
+
+    var planned: PlannedLesson {
+        PlannedLesson(
+            weekday: weekday,
+            period: period,
+            subjectName: subjectName,
+            subjectShort: subjectShort,
+            teacher: teacher,
+            teacherShort: teacherShort,
+            room: room,
+            iconName: iconName,
+            repeatWeeks: repeatWeeks,
+            anchorDate: anchorDate
+        )
+    }
+}
+
+/// Suplování nebo odpadlá hodina pro konkrétní datum.
+@Model
+final class Substitution {
+    var date: Date
+    var period: Int
+    var subjectName: String
+    var subjectShort: String
+    var teacher: String
+    var teacherShort: String
+    var room: String
+    var iconName: String
+    var isCancelled: Bool
+    var createdAt: Date
+
+    init(
+        date: Date,
+        period: Int,
+        subjectName: String,
+        subjectShort: String = "",
+        teacher: String = "",
+        teacherShort: String = "",
+        room: String = "",
+        iconName: String = "book.closed.fill",
+        isCancelled: Bool = false,
+        createdAt: Date = .now
+    ) {
+        self.date = date
+        self.period = period
+        self.subjectName = subjectName
+        self.subjectShort = subjectShort
+        self.teacher = teacher
+        self.teacherShort = teacherShort
+        self.room = room
+        self.iconName = iconName
+        self.isCancelled = isCancelled
+        self.createdAt = createdAt
+    }
+
+    var planned: PlannedSubstitution {
+        PlannedSubstitution(
+            date: date,
+            period: period,
+            subjectName: subjectName,
+            subjectShort: subjectShort,
+            teacher: teacher,
+            teacherShort: teacherShort,
+            room: room,
+            iconName: iconName,
+            isCancelled: isCancelled
+        )
+    }
+}
+
+/// Písemka navázaná na hodinu v rozvrhu.
+@Model
+final class Exam {
+    var subjectName: String
+    var subjectShort: String
+    var topic: String
+    var date: Date
+    var period: Int
+    var createdAt: Date
+
+    init(
+        subjectName: String,
+        subjectShort: String = "",
+        topic: String = "",
+        date: Date,
+        period: Int,
+        createdAt: Date = .now
+    ) {
+        self.subjectName = subjectName
+        self.subjectShort = subjectShort
+        self.topic = topic
+        self.date = date
+        self.period = period
+        self.createdAt = createdAt
+    }
+
+    var planned: PlannedExam {
+        PlannedExam(
+            subjectName: subjectName,
+            subjectShort: subjectShort,
+            topic: topic,
+            date: date,
+            period: period
+        )
+    }
+}
+
+/// Domácí úkol s termínem.
+@Model
+final class Homework {
+    var subjectName: String
+    var subjectShort: String
+    var note: String
+    var dueDate: Date
+    var period: Int
+    var isDone: Bool
+    var createdAt: Date
+
+    init(
+        subjectName: String,
+        subjectShort: String = "",
+        note: String = "",
+        dueDate: Date,
+        period: Int,
+        isDone: Bool = false,
+        createdAt: Date = .now
+    ) {
+        self.subjectName = subjectName
+        self.subjectShort = subjectShort
+        self.note = note
+        self.dueDate = dueDate
+        self.period = period
+        self.isDone = isDone
+        self.createdAt = createdAt
+    }
+
+    var planned: PlannedHomework {
+        PlannedHomework(
+            subjectName: subjectName,
+            subjectShort: subjectShort,
+            note: note,
+            dueDate: dueDate,
+            period: period,
+            isDone: isDone
+        )
+    }
+}
+
+/// Událost mimo běžnou výuku. Mění plánovač v osobní diář.
+@Model
+final class EventItem {
+    var title: String
+    var date: Date
+    var startMinute: Int
+    var endMinute: Int
+    var iconName: String
+    var notes: String
+    var repeatWeeks: Int
+    var createdAt: Date
+
+    init(
+        title: String,
+        date: Date,
+        startMinute: Int,
+        endMinute: Int,
+        iconName: String = "star.fill",
+        notes: String = "",
+        repeatWeeks: Int = 0,
+        createdAt: Date = .now
+    ) {
+        self.title = title
+        self.date = date
+        self.startMinute = startMinute
+        self.endMinute = endMinute
+        self.iconName = iconName
+        self.notes = notes
+        self.repeatWeeks = repeatWeeks
+        self.createdAt = createdAt
+    }
+
+    var planned: PlannedEvent {
+        PlannedEvent(
+            title: title,
+            date: date,
+            startMinute: startMinute,
+            endMinute: endMinute,
+            iconName: iconName,
+            notes: notes,
+            repeatWeeks: repeatWeeks
+        )
+    }
+}
