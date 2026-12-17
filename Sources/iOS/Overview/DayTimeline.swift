@@ -113,7 +113,7 @@ struct TimelineRow: View {
         .onTapGesture { action?() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
-        .accessibilityAddTraits(action == nil ? [] : .isButton)
+        .accessibilityAddTraits(action == nil ? AccessibilityTraits() : .isButton)
         .accessibilityHint(action == nil ? "" : "Otevře detail předmětu.")
     }
 

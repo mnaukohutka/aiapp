@@ -168,7 +168,7 @@ struct LessonDetailView: View {
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "exclamationmark.circle.fill")
-                                .foregroundStyle(.osaExam)
+                                .foregroundStyle(Color.osaExam)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(exam.topic.isEmpty ? "Písemka" : exam.topic)
                                     .font(.subheadline.weight(.medium))
@@ -215,7 +215,7 @@ struct LessonDetailView: View {
                 ForEach(dayHomework) { task in
                     HStack(spacing: 10) {
                         Image(systemName: "clock.fill")
-                            .foregroundStyle(.osaHomework)
+                            .foregroundStyle(Color.osaHomework)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(task.note.isEmpty ? "Domácí úkol" : task.note)
                                 .font(.subheadline.weight(.medium))
