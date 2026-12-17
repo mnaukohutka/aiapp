@@ -46,7 +46,7 @@ struct WidgetData {
         let homework = (try? context.fetch(FetchDescriptor<Homework>())) ?? []
         let events = (try? context.fetch(FetchDescriptor<EventItem>())) ?? []
 
-        let bellMap = bells.reduce(into: [Int: BellSlot]()) { $0[$1.period] = $1 }
+        let bellMap = bells.reduce(into: [Int: BellSlot]()) { $0[$1.period] = $1.slot }
         let today = DayMath.startOfDay(now)
 
         let items = DayPlanner.items(
