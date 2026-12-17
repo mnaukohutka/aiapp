@@ -1,28 +1,30 @@
-# Osa 0.3
+# Osa 0.4 — Živá Osa
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
 ## Novinky
 
-- **Detail hodiny**: klepnutí na hodinu v ose otevře detail předmětu s učitelem,
-  místností, pořadím hodiny a seznamem písemek a úkolů na daný den. Písemku
-  i úkol lze přidat přímo odsud a formulář se předvyplní předmětem, datem
-  a hodinou. Písemku jde z detailu i upravit, úkol odškrtnout.
-- **Našeptávání**: u písemky se nabízejí dřívější témata stejného předmětu,
-  u úkolu dřívější zadání. U vybraného předmětu se rovnou zobrazí učitel
-  a místnost, které se použijí.
-- **Nová spodní lišta**: plovoucí skleněná lišta se záložkami, mírně odsazená
-  od okrajů, a tlačítko + na stejné úrovni. Nabídka rychlých akcí vyskakuje
-  nad lištou.
-- **Osa je odsazená od okraje**: časová osa už nelepí na hranu displeje.
-- Beze změny zůstává iPad, všechny velikosti widgetů, prázdniny a přístupnost
-  z 0.2.
+- **Pulzující teď**: na časové ose dýchá světelný bod přesně v místě, kde
+  právě stojí aktuální čas. Respektuje Reduce Motion.
+- **Haptika a pohyb**: odškrtnutí domácího úkolu cvakne úspěchem, ikona
+  poskočí a písmeno se pružinově překlopí. Funguje v Plánu i v detailu hodiny.
+- **Kontextový pozdrav**: místo univerzálního „Pěkný den“ aplikace reaguje na
+  realitu — „Dneska čistý štít“, „Dnes jedna písemka“, „Ještě kousek a je
+  víkend“, „Volno“. Pod pozdravem je shrnutí dne.
+- **Atmosféra dne**: pozadí Přehledu se jemně zabarvuje podle denní doby —
+  ráno chladné, dopoledne svěží, odpoledne teplé, večer klidné.
+- **Odpočet svobody**: pod osou běží „Do konce školy 1 h 15 min“, v pátek
+  „Do víkendu“. Po skončení školy se v pátek ukáže „Víkend je tady“.
+
+## Z 0.3
+
+- Detail hodiny po klepnutí na osu, předvyplnění písemky i úkolu.
+- Našeptávání témat a zadání, náhled učitele a místnosti.
+- Plovoucí spodní lišta se záložkami a tlačítkem + na stejné úrovni.
 
 ## Z 0.2
 
-- iPad: všechny orientace, postranní lišta záložek, čitelná šířka osy.
-- Widgety malý, střední, velký, extra velký (iPad) a accessory náhledy.
-- Deep linky z widgetů, VoiceOver popisy, Dynamic Type, Reduce Motion.
+- iPad, všechny velikosti widgetů, deep linky, VoiceOver, Dynamic Type.
 
 ## Známá omezení
 

@@ -161,15 +161,18 @@ struct PlanView: View {
         let overdue = !task.isDone && DayMath.startOfDay(task.dueDate) < DayMath.startOfDay(.now)
         return HStack(spacing: 12) {
             Button {
-                withAnimation(.snappy) {
+                let willBeDone = !task.isDone
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {
                     task.isDone.toggle()
                     try? context.save()
-                    Haptics.impact(.light)
                 }
+                if willBeDone { Haptics.success() } else { Haptics.impact(.light) }
             } label: {
                 Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 22, weight: .regular))
                     .foregroundStyle(task.isDone ? Color.osaToday : Color.secondary)
+                    .symbolEffect(.bounce, value: task.isDone)
+                    .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)
 

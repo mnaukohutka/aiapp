@@ -140,6 +140,8 @@ struct TimelineNode: View {
     let isCancelled: Bool
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulse = false
 
     private var isOval: Bool { height > TimelineMetrics.ovalThreshold }
     private var invertedColor: Color { colorScheme == .dark ? .black : .white }
@@ -168,6 +170,29 @@ struct TimelineNode: View {
                 )
             }
         }
+        .overlay(alignment: .top) {
+            if fill > 0.03, fill < 0.97 {
+                nowDot
+                    .offset(y: max(0, filledHeight - 4))
+            }
+        }
+    }
+
+    /// Světelný bod, který dýchá v místě, kde právě stojí čas.
+    private var nowDot: some View {
+        Circle()
+            .fill(.white)
+            .frame(width: 8, height: 8)
+            .shadow(color: color.opacity(0.9), radius: 6)
+            .scaleEffect(pulse ? 1.25 : 0.8)
+            .opacity(pulse ? 1 : 0.7)
+            .allowsHitTesting(false)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) {
+                    pulse = true
+                }
+            }
     }
 
     private func icon(color: Color, opacity: Double) -> some View {
@@ -186,6 +211,9 @@ struct TimelineConnector: View {
     let to: Color
     let fill: Double
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulse = false
+
     var body: some View {
         HStack(spacing: 0) {
             ZStack(alignment: .top) {
@@ -201,6 +229,24 @@ struct TimelineConnector: View {
                     }
             }
             .frame(width: TimelineMetrics.railWidth, height: height)
+            .overlay(alignment: .top) {
+                if fill > 0.03, fill < 0.97 {
+                    Circle()
+                        .fill(.white)
+                        .frame(width: 7, height: 7)
+                        .shadow(color: from.opacity(0.85), radius: 5)
+                        .scaleEffect(pulse ? 1.25 : 0.85)
+                        .opacity(pulse ? 1 : 0.7)
+                        .offset(y: CGFloat(min(max(fill, 0), 1)) * height - 3.5)
+                        .allowsHitTesting(false)
+                        .onAppear {
+                            guard !reduceMotion else { return }
+                            withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) {
+                                pulse = true
+                            }
+                        }
+                }
+            }
             Spacer(minLength: 0)
         }
     }

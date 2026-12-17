@@ -33,7 +33,7 @@ struct OverviewView: View {
                 }
                 .scrollIndicators(.hidden)
             }
-            .background(Color.osaBackground)
+            .background(AmbientBackground())
             .toolbar(.hidden, for: .navigationBar)
         }
         .sheet(item: $detailItem) { item in
@@ -50,7 +50,7 @@ struct OverviewView: View {
     private var header: some View {
         ZStack {
             if showGreeting {
-                GreetingView(date: selectedDate)
+                GreetingView(date: selectedDate, title: greetingTitle, note: greetingNote)
                     .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .move(edge: .top))))
             } else {
                 DayStrip(
@@ -102,10 +102,91 @@ struct OverviewView: View {
                 .padding(.top, 48)
                 .padding(.horizontal, 20)
         } else {
-            DayTimeline(items: items, fill: fillState(now: now), onSelect: { detailItem = $0 })
-                .padding(.leading, 14)
-                .padding(.trailing, 20)
+            VStack(spacing: 0) {
+                DayTimeline(items: items, fill: fillState(now: now), onSelect: { detailItem = $0 })
+                freedomFooter(now: now)
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 20)
         }
+    }
+
+    /// Pozdrav, který reaguje na to, co dneska skutečně je.
+    private var greetingTitle: String {
+        if selectedHoliday != nil { return "Volno" }
+        let lessons = dayItems.filter { $0.kind == .lesson && !$0.isCancelled }.count
+        let examsToday = dayItems.filter { $0.hasExam }.count
+        let hour = DayMath.calendar.component(.hour, from: .now)
+
+        if lessons == 0 { return "Dneska čistý štít" }
+        if examsToday > 0 {
+            return examsToday == 1 ? "Dnes jedna písemka" : "Dnes \(examsToday) písemky"
+        }
+        if DayMath.weekday(of: selectedDate) == 5, hour >= 12 { return "Ještě kousek a je víkend" }
+        switch hour {
+        case 5..<10: return "Dobré ráno"
+        case 10..<18: return "Pěkný den"
+        default: return "Dobrý večer"
+        }
+    }
+
+    private var greetingNote: String? {
+        if let holiday = selectedHoliday { return holiday.name }
+        let examsToday = dayItems.filter { $0.hasExam }.count
+        let openToday = homework.filter {
+            !$0.isDone && DayMath.isSameDay($0.dueDate, selectedDate)
+        }.count
+        var parts: [String] = []
+        if examsToday > 0 { parts.append(examsToday == 1 ? "1 písemka" : "\(examsToday) písemky") }
+        if openToday > 0 { parts.append(openToday == 1 ? "1 úkol" : "\(openToday) úkoly") }
+        if parts.isEmpty {
+            let lessons = dayItems.filter { $0.kind == .lesson }.count
+            if lessons > 0 { parts.append("\(lessons) hodin") }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// Kolik zbývá do konce školy, v pátek do víkendu.
+    @ViewBuilder
+    private func freedomFooter(now: Date) -> some View {
+        let lastEnd = dayItems
+            .filter { $0.kind == .lesson && !$0.isCancelled }
+            .map(\.endMinute)
+            .max()
+
+        if DayMath.isSameDay(selectedDate, .now), let lastEnd {
+            let remaining = lastEnd - DayMath.minutesSinceMidnight(now)
+            if remaining > 0 {
+                footerLabel(
+                    text: "Do \(DayMath.weekday(of: selectedDate) == 5 ? "víkendu" : "konce školy") \(remainingText(remaining))",
+                    icon: "flag.checkered",
+                    tint: Color(palette: settings.accent)
+                )
+            } else if DayMath.weekday(of: selectedDate) == 5 {
+                footerLabel(text: "Víkend je tady", icon: "party.popper.fill", tint: .osaHomework)
+            }
+        }
+    }
+
+    private func footerLabel(text: String, icon: String, tint: Color) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(tint)
+            Text(text)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 14)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func remainingText(_ minutes: Int) -> String {
+        let hours = minutes / 60
+        let rest = minutes % 60
+        if hours == 0 { return "\(rest) min" }
+        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
     }
 
     // MARK: - Data
@@ -153,23 +234,38 @@ struct OverviewView: View {
 
 struct GreetingView: View {
     let date: Date
+    var title: String? = nil
+    var note: String? = nil
 
     private var greeting: String {
-        let hour = DayMath.calendar.component(.hour, from: .now)
-        switch hour {
-        case 5..<10: return "Dobré ráno"
-        case 10..<18: return "Pěkný den"
-        default: return "Dobrý večer"
+        guard let title else {
+            let hour = DayMath.calendar.component(.hour, from: .now)
+            switch hour {
+            case 5..<10: return "Dobré ráno"
+            case 10..<18: return "Pěkný den"
+            default: return "Dobrý večer"
+            }
         }
+        return title
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(greeting)
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
-            Text("\(DayMath.weekdayLong(DayMath.weekday(of: date))) \(DayMath.dayNumber(date))")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            HStack(spacing: 6) {
+                Text("\(DayMath.weekdayLong(DayMath.weekday(of: date))) \(DayMath.dayNumber(date))")
+                if let note {
+                    Text("·")
+                    Text(note)
+                        .foregroundStyle(Color.secondary.opacity(0.9))
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)

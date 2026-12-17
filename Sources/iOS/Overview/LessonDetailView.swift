@@ -228,13 +228,18 @@ struct LessonDetailView: View {
                         }
                         Spacer(minLength: 0)
                         Button {
-                            task.isDone.toggle()
-                            try? context.save()
-                            Haptics.impact(.light)
+                            let willBeDone = !task.isDone
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {
+                                task.isDone.toggle()
+                                try? context.save()
+                            }
+                            if willBeDone { Haptics.success() } else { Haptics.impact(.light) }
                         } label: {
                             Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
                                 .font(.title3)
                                 .foregroundStyle(task.isDone ? Color.accentColor : Color.secondary)
+                                .symbolEffect(.bounce, value: task.isDone)
+                                .contentTransition(.symbolEffect(.replace))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(task.isDone ? "Označit jako nesplněné" : "Označit jako splněné")

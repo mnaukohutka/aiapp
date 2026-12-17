@@ -31,6 +31,16 @@ plynule vybarvuje podle aktuálního času.
   záložek, časová osa zůstává v čitelné šířce, widgety mají extra velkou mřížku.
 - **Apple Watch** – aktuální a následující hodina, dnešní program.
 
+## Živá Osa
+
+- **Pulzující teď**: v místě, kde právě stojí čas, dýchá světelný bod.
+- **Haptika a pružina**: odškrtnutí úkolu cvakne a ikona poskočí.
+- **Kontextový pozdrav**: „Dneska čistý štít“, „Dnes jedna písemka“ nebo
+  v pátek „Ještě kousek a je víkend“.
+- **Atmosféra dne**: pozadí se jemně zabarvuje podle denní doby.
+- **Odpočet svobody**: pod osou běží „Do konce školy 1 h 15 min“, v pátek
+  „Do víkendu“.
+
 ## Požadavky
 
 - macOS s Xcode 16 nebo novějším (iOS 17 SDK, watchOS 10 SDK).
@@ -54,12 +64,12 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-0.3.ipa
+make ipa       # zabalí archiv do build/Osa-0.4.ipa
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v0.3` obsahuje nepodepsané `Osa-0.3.ipa`. Takové IPA
+Release `v0.4` obsahuje nepodepsané `Osa-0.4.ipa`. Takové IPA
 nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.
