@@ -10,6 +10,7 @@ enum DayFill: Equatable {
 struct DayTimeline: View {
     let items: [DayItem]
     let fill: DayFill
+    var onSelect: ((DayItem) -> Void)? = nil
 
     var body: some View {
         let layout = TimelineLayout(slots: items.map(\.slot))
@@ -20,7 +21,8 @@ struct DayTimeline: View {
                 TimelineRow(
                     item: item,
                     height: layout.nodeHeights[index],
-                    fill: fills.nodeFill[index]
+                    fill: fills.nodeFill[index],
+                    action: onSelect.map { handler in { handler(item) } }
                 )
                 .frame(height: layout.nodeHeights[index])
 
@@ -61,6 +63,7 @@ struct TimelineRow: View {
     let item: DayItem
     let height: CGFloat
     let fill: Double
+    var action: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 14) {
@@ -106,8 +109,12 @@ struct TimelineRow: View {
                 }
             }
         }
+        .contentShape(.rect)
+        .onTapGesture { action?() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityAddTraits(action == nil ? [] : .isButton)
+        .accessibilityHint(action == nil ? "" : "Otevře detail předmětu.")
     }
 
     private var accessibilityLabel: String {

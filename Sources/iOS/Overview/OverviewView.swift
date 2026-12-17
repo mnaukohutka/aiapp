@@ -14,6 +14,7 @@ struct OverviewView: View {
 
     @State private var selectedDate = DayMath.startOfDay(.now)
     @State private var showGreeting = true
+    @State private var detailItem: DayItem?
 
     var body: some View {
         NavigationStack {
@@ -28,12 +29,15 @@ struct OverviewView: View {
                     }
                     .frame(maxWidth: 860)
                     .frame(maxWidth: .infinity)
-                    .padding(.bottom, 130)
+                    .padding(.bottom, 28)
                 }
                 .scrollIndicators(.hidden)
             }
             .background(Color.osaBackground)
             .toolbar(.hidden, for: .navigationBar)
+        }
+        .sheet(item: $detailItem) { item in
+            LessonDetailView(item: item, date: selectedDate)
         }
         .task {
             try? await Task.sleep(for: .seconds(1.6))
@@ -98,7 +102,8 @@ struct OverviewView: View {
                 .padding(.top, 48)
                 .padding(.horizontal, 20)
         } else {
-            DayTimeline(items: items, fill: fillState(now: now))
+            DayTimeline(items: items, fill: fillState(now: now), onSelect: { detailItem = $0 })
+                .padding(.leading, 14)
                 .padding(.trailing, 20)
         }
     }

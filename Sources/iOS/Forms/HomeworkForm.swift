@@ -7,8 +7,12 @@ struct HomeworkForm: View {
     @Query(sort: \Subject.name) private var subjects: [Subject]
     @Query(sort: \BellTime.period) private var bells: [BellTime]
     @Query private var lessons: [TimetableEntry]
+    @Query(sort: \Homework.dueDate, order: .reverse) private var allHomework: [Homework]
 
-    var homework: Homework?
+    var homework: Homework? = nil
+    var prefillSubject: String = ""
+    var prefillDate: Date?
+    var prefillPeriod: Int?
 
     @State private var subjectName = ""
     @State private var subjectShort = ""
@@ -37,6 +41,20 @@ struct HomeworkForm: View {
                 )
                 TextField("Zadání", text: $note, axis: .vertical)
                     .lineLimit(2...5)
+
+                if !noteSuggestions.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(noteSuggestions, id: \.self) { suggestion in
+                                Button(suggestion) { note = suggestion }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .scrollIndicators(.hidden)
+                }
             }
 
             Section {
@@ -52,10 +70,36 @@ struct HomeworkForm: View {
         .onChange(of: dueDate) { _, _ in suggestPeriod() }
     }
 
+    /// Zadání, která se u stejného předmětu už zadávala.
+    private var noteSuggestions: [String] {
+        let normalized = Palette.normalized(subjectName)
+        guard !normalized.isEmpty else { return [] }
+        var seen = Set<String>()
+        return allHomework
+            .filter { Palette.normalized($0.subjectName) == normalized }
+            .map { $0.note.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert(Palette.normalized($0)).inserted }
+            .prefix(4)
+            .map { $0 }
+    }
+
     private func load() {
         guard !didLoad else { return }
         didLoad = true
-        guard let homework else { return }
+        guard let homework else {
+            if !prefillSubject.isEmpty {
+                subjectName = prefillSubject
+                subjectShort = subjects.first {
+                    Palette.normalized($0.name) == Palette.normalized(prefillSubject)
+                }?.shortName ?? ""
+            }
+            if let prefillDate { dueDate = prefillDate }
+            if let prefillPeriod {
+                period = prefillPeriod
+                periodWasChosen = true
+            }
+            return
+        }
         subjectName = homework.subjectName
         subjectShort = homework.subjectShort
         note = homework.note

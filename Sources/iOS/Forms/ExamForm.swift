@@ -7,8 +7,12 @@ struct ExamForm: View {
     @Query(sort: \Subject.name) private var subjects: [Subject]
     @Query(sort: \BellTime.period) private var bells: [BellTime]
     @Query private var lessons: [TimetableEntry]
+    @Query(sort: \Exam.date, order: .reverse) private var allExams: [Exam]
 
-    var exam: Exam?
+    var exam: Exam? = nil
+    var prefillSubject: String = ""
+    var prefillDate: Date?
+    var prefillPeriod: Int?
 
     @State private var subjectName = ""
     @State private var subjectShort = ""
@@ -37,6 +41,20 @@ struct ExamForm: View {
                 )
                 TextField("Na co je (téma)", text: $topic, axis: .vertical)
                     .lineLimit(1...3)
+
+                if !topicSuggestions.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(topicSuggestions, id: \.self) { suggestion in
+                                Button(suggestion) { topic = suggestion }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .scrollIndicators(.hidden)
+                }
             }
 
             Section {
@@ -52,10 +70,36 @@ struct ExamForm: View {
         .onChange(of: date) { _, _ in suggestPeriod() }
     }
 
+    /// Témata, která se u stejného předmětu už psala.
+    private var topicSuggestions: [String] {
+        let normalized = Palette.normalized(subjectName)
+        guard !normalized.isEmpty else { return [] }
+        var seen = Set<String>()
+        return allExams
+            .filter { Palette.normalized($0.subjectName) == normalized }
+            .map { $0.topic.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert(Palette.normalized($0)).inserted }
+            .prefix(4)
+            .map { $0 }
+    }
+
     private func load() {
         guard !didLoad else { return }
         didLoad = true
-        guard let exam else { return }
+        guard let exam else {
+            if !prefillSubject.isEmpty {
+                subjectName = prefillSubject
+                subjectShort = subjects.first {
+                    Palette.normalized($0.name) == Palette.normalized(prefillSubject)
+                }?.shortName ?? ""
+            }
+            if let prefillDate { date = prefillDate }
+            if let prefillPeriod {
+                period = prefillPeriod
+                periodWasChosen = true
+            }
+            return
+        }
         subjectName = exam.subjectName
         subjectShort = exam.subjectShort
         topic = exam.topic

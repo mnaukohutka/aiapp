@@ -34,6 +34,20 @@ struct SubjectField: View {
             onSelect?(subject)
         }
 
+        if let subject = subjects.first(where: {
+            Palette.normalized($0.name) == Palette.normalized(subjectName)
+        }) {
+            let detail = [subject.teacher, subject.room]
+                .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+                .joined(separator: " · ")
+            if !detail.isEmpty {
+                Label(detail, systemImage: subject.iconName)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("Podle předmětu \(subject.name): \(detail)")
+            }
+        }
+
         if allowsNewSubject {
             Button {
                 showNewSubjectAlert = true

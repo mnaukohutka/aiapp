@@ -2,10 +2,28 @@ import SwiftUI
 import UIKit
 import SwiftData
 
-enum AppTab: Hashable {
+enum AppTab: String, CaseIterable, Identifiable {
     case overview
     case plan
     case settings
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .overview: return "Přehled"
+        case .plan: return "Plán"
+        case .settings: return "Nastavení"
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .overview: return "calendar.day.timeline.left"
+        case .plan: return "checklist"
+        case .settings: return "gearshape"
+        }
+    }
 }
 
 struct RootView: View {
@@ -20,26 +38,25 @@ struct RootView: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            tabs
+            tabContent
+                .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
 
             if isQuickMenuOpen {
                 Color.black.opacity(0.12)
                     .ignoresSafeArea()
                     .onTapGesture { closeMenu() }
                     .transition(.opacity)
-            }
 
-            VStack(alignment: .trailing, spacing: 14) {
-                if isQuickMenuOpen {
-                    quickMenu
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-                plusButton
+                quickMenu
+                    .padding(.trailing, barInset)
+                    .padding(.bottom, 94)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            .padding(.trailing, sizeClass == .regular ? 32 : 20)
-            .padding(.bottom, sizeClass == .regular ? 28 : 74)
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isQuickMenuOpen)
+        .sheet(item: $activeAction) { action in
+            QuickActionSheet(kind: action)
+        }
         .onOpenURL { url in
             guard url.scheme == "osa" else { return }
             switch url.host {
@@ -50,9 +67,6 @@ struct RootView: View {
                 activeAction = kind ?? settings.longPressAction
             default: selection = .overview
             }
-        }
-        .sheet(item: $activeAction) { action in
-            QuickActionSheet(kind: action)
         }
         .task {
             WatchSyncService.shared.activate()
@@ -66,40 +80,76 @@ struct RootView: View {
         }
     }
 
-    @ViewBuilder
-    private var tabs: some View {
-        if #available(iOS 18.0, *), sizeClass == .regular {
-            tabBar.tabViewStyle(.sidebarAdaptable)
-        } else {
-            tabBar
+    /// Všechny záložky zůstávají naživu, aby si držely stav (datum, filtr, pozici).
+    private var tabContent: some View {
+        ZStack {
+            OverviewView()
+                .opacity(selection == .overview ? 1 : 0)
+                .allowsHitTesting(selection == .overview)
+                .accessibilityHidden(selection != .overview)
+            PlanView()
+                .opacity(selection == .plan ? 1 : 0)
+                .allowsHitTesting(selection == .plan)
+                .accessibilityHidden(selection != .plan)
+            SettingsView()
+                .opacity(selection == .settings ? 1 : 0)
+                .allowsHitTesting(selection == .settings)
+                .accessibilityHidden(selection != .settings)
         }
     }
 
-    private var tabBar: some View {
-        TabView(selection: $selection) {
-            OverviewView()
-                .tabItem { Label("Přehled", systemImage: "calendar.day.timeline.left") }
-                .tag(AppTab.overview)
-            PlanView()
-                .tabItem { Label("Plán", systemImage: "checklist") }
-                .tag(AppTab.plan)
-            SettingsView()
-                .tabItem { Label("Nastavení", systemImage: "gearshape") }
-                .tag(AppTab.settings)
+    private var barInset: CGFloat { sizeClass == .regular ? 60 : 24 }
+
+    private var bottomBar: some View {
+        HStack(spacing: 6) {
+            ForEach(AppTab.allCases) { tab in
+                tabButton(tab)
+            }
+            plusButton
         }
+        .padding(6)
+        .osaGlass(cornerRadius: 32)
+        .padding(.horizontal, sizeClass == .regular ? 140 : 14)
+        .padding(.bottom, 6)
+    }
+
+    private func tabButton(_ tab: AppTab) -> some View {
+        Button {
+            Haptics.impact(.light)
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { selection = tab }
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: tab.iconName)
+                    .font(.system(size: 17, weight: .semibold))
+                Text(tab.title)
+                    .font(.caption2.weight(.medium))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 7)
+            .foregroundStyle(selection == tab ? Color(palette: settings.accent) : Color.secondary)
+            .background {
+                if selection == tab {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(Color(palette: settings.accent).opacity(0.14))
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tab.title)
+        .accessibilityAddTraits(selection == tab ? .isSelected : [])
     }
 
     private var plusButton: some View {
         ZStack {
             Circle()
                 .fill(Color(palette: settings.accent))
-                .shadow(color: Color(palette: settings.accent).opacity(0.35), radius: 14, y: 6)
+                .shadow(color: Color(palette: settings.accent).opacity(0.35), radius: 10, y: 4)
             Image(systemName: isQuickMenuOpen ? "xmark" : "plus")
-                .font(.system(size: 24, weight: .semibold))
+                .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(.white)
                 .rotationEffect(.degrees(isQuickMenuOpen ? 90 : 0))
         }
-        .frame(width: 58, height: 58)
+        .frame(width: 48, height: 48)
         .contentShape(.circle)
         .onTapGesture { toggleMenu() }
         .onLongPressGesture(minimumDuration: 0.35) {
@@ -107,6 +157,7 @@ struct RootView: View {
             isQuickMenuOpen = false
             activeAction = settings.longPressAction
         }
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel("Přidat")
         .accessibilityHint("Klepnutím otevřeš nabídku, podržením rovnou \(settings.longPressAction.title.lowercased()).")
     }
@@ -141,7 +192,7 @@ struct RootView: View {
     }
 
     private func closeMenu() {
-        withAnimation(.snappy(duration: 0.2)) { isQuickMenuOpen = false }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { isQuickMenuOpen = false }
     }
 }
 

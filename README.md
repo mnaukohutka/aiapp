@@ -11,13 +11,19 @@ plynule vybarvuje podle aktuálního času.
 
 - **Přehled** – denní časová osa, přepínač dnů se zeleným dneškem, červenými
   písemkami a oranžovými úkoly, úvodní pozdrav.
+- **Detail hodiny** – klepnutí na hodinu na ose otevře detail předmětu: učitel,
+  místnost, pořadí hodiny a seznam písemek i úkolů k danému dni. Odsud lze
+  písemku nebo úkol rovnou přidat s předvyplněným předmětem, datem i hodinou.
 - **Plán** – všechny písemky a úkoly chronologicky, filtr Vše / Písemky / Úkoly,
   odškrtávání úkolů.
 - **Nastavení** – časy zvonění, předměty, vyučovací hodiny s periodicitou,
   prázdniny a volno, zkratky, akcentová barva, akce pro dlouhé podržení,
   notifikace.
-- **Tlačítko +** – krátké klepnutí otevře nabídku (Suplování, Domácí úkol,
-  Písemka, Událost), dlouhé podržení rovnou spustí zvolenou akci.
+- **Tlačítko +** – sedí ve spodní liště vedle záložek. Krátké klepnutí otevře
+  nabídku (Suplování, Domácí úkol, Písemka, Událost), dlouhé podržení rovnou
+  spustí zvolenou akci.
+- **Našeptávání** – formuláře nabízejí dřívější témata písemek a zadání úkolů
+  u stejného předmětu a u vybraného předmětu rovnou ukážou učitele a místnost.
 - **Widgety** – Dnešní rozvrh a Písemky a úkoly ve všech velikostech: malý,
   střední, velký, extra velký na iPadu a kruhový, obdélníkový i řádkový náhled
   na zamykací obrazovce.
@@ -48,12 +54,12 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-0.2.ipa
+make ipa       # zabalí archiv do build/Osa-0.3.ipa
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v0.2` obsahuje nepodepsané `Osa-0.2.ipa`. Takové IPA
+Release `v0.3` obsahuje nepodepsané `Osa-0.3.ipa`. Takové IPA
 nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.
