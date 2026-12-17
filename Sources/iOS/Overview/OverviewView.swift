@@ -25,6 +25,8 @@ struct OverviewView: View {
                             timeline(now: context.date)
                         }
                     }
+                    .frame(maxWidth: 860)
+                    .frame(maxWidth: .infinity)
                     .padding(.bottom, 130)
                 }
                 .scrollIndicators(.hidden)
@@ -57,6 +59,8 @@ struct OverviewView: View {
         }
         .frame(height: 96)
         .clipped()
+        .frame(maxWidth: 860)
+        .frame(maxWidth: .infinity)
     }
 
     private var summaryRow: some View {

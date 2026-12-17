@@ -38,37 +38,75 @@ struct TodayScheduleWidget: Widget {
         }
         .configurationDisplayName("Dnešní rozvrh")
         .description("Rychlý náhled na dnešní hodiny.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([
+            .systemSmall,
+            .systemMedium,
+            .systemLarge,
+            .systemExtraLarge,
+            .accessoryCircular,
+            .accessoryRectangular,
+            .accessoryInline
+        ])
     }
 }
 
 struct TodayScheduleWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: TodayScheduleEntry
 
-    private var visibleLessons: [WidgetLesson] {
-        switch family {
-        case .systemSmall: return Array(entry.data.lessons.prefix(3))
-        case .systemMedium: return Array(entry.data.lessons.prefix(5))
-        default: return Array(entry.data.lessons.prefix(1))
-        }
-    }
+    private var lessons: [WidgetLesson] { entry.data.lessons }
 
     var body: some View {
         switch family {
         case .accessoryInline:
             Text(inlineText)
+        case .accessoryCircular:
+            circular
         case .accessoryRectangular:
             rectangular
+        case .systemLarge:
+            column(limit: 8)
+        case .systemExtraLarge:
+            extraLarge
         default:
             standard
         }
     }
 
+    // MARK: - Zamykací obrazovka
+
     private var inlineText: String {
         if let holiday = entry.data.holidayName { return holiday }
-        guard let first = entry.data.lessons.first else { return "Dnes volno" }
+        guard let first = lessons.first else { return "Dnes volno" }
         return "\(first.time) \(first.title)"
+    }
+
+    private var circular: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 1) {
+                if let holiday = entry.data.holidayName {
+                    Image(systemName: "sun.max.fill")
+                        .font(.title3)
+                    Text(holiday)
+                        .font(.system(size: 9, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                } else if let first = lessons.first {
+                    Image(systemName: first.iconName)
+                        .font(.title3)
+                    Text(first.time)
+                        .font(.system(size: 11, weight: .semibold))
+                } else {
+                    Image(systemName: "cup.and.saucer.fill")
+                        .font(.title3)
+                    Text("Volno")
+                        .font(.system(size: 9))
+                }
+            }
+            .widgetAccentable()
+        }
     }
 
     private var rectangular: some View {
@@ -76,13 +114,14 @@ struct TodayScheduleWidgetView: View {
             Text(entry.data.holidayName ?? "Dnes")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
-            if let first = entry.data.lessons.first {
+            if let first = lessons.first {
                 HStack(spacing: 6) {
                     Image(systemName: first.iconName)
-                        .foregroundStyle(Color(palette: Palette.color(hex: first.colorHex)))
+                        .foregroundStyle(color(first.colorHex))
                     Text(first.title)
                         .font(.headline)
                 }
+                .widgetAccentable()
                 Text("\(first.time) · \(first.subtitle)")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -90,23 +129,18 @@ struct TodayScheduleWidgetView: View {
             } else {
                 Text("Volný den")
                     .font(.headline)
+                    .widgetAccentable()
             }
         }
     }
 
+    // MARK: - Plocha
+
     private var standard: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(entry.data.holidayName ?? "Dnes")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(DayMath.dayNumber(entry.date))
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-            }
+            header
 
-            if entry.data.lessons.isEmpty {
+            if lessons.isEmpty {
                 Spacer()
                 Text(entry.data.holidayName ?? "Volný den")
                     .font(.subheadline.weight(.semibold))
@@ -115,36 +149,104 @@ struct TodayScheduleWidgetView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
             } else {
-                ForEach(visibleLessons) { lesson in
-                    HStack(spacing: 7) {
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(Color(palette: Palette.color(hex: lesson.colorHex)))
-                            .frame(width: 3, height: 22)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(lesson.title)
-                                .font(.caption.weight(.semibold))
-                                .strikethrough(lesson.isCancelled)
-                                .lineLimit(1)
-                            Text("\(lesson.time) · \(lesson.subtitle)")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        if lesson.hasExam {
-                            Image(systemName: "exclamationmark.circle.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.red)
-                        }
-                        if lesson.hasHomework {
-                            Image(systemName: "clock.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.orange)
-                        }
+                ForEach(Array(lessons.prefix(family == .systemSmall ? 3 : 5))) { lesson in
+                    row(lesson)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func column(limit: Int) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            header
+            if lessons.isEmpty {
+                Spacer()
+                Text(entry.data.holidayName ?? "Volný den")
+                    .font(.headline)
+                Text("Žádné hodiny.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+            } else {
+                ForEach(Array(lessons.prefix(limit))) { lesson in
+                    row(lesson)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private var extraLarge: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            header
+            if lessons.isEmpty {
+                Spacer()
+                Text(entry.data.holidayName ?? "Volný den")
+                    .font(.title3.weight(.semibold))
+                Text("Žádné hodiny.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer()
+            } else {
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 16, alignment: .leading), GridItem(.flexible(), spacing: 16, alignment: .leading)],
+                    alignment: .leading,
+                    spacing: 10
+                ) {
+                    ForEach(Array(lessons.prefix(12))) { lesson in
+                        row(lesson, font: .subheadline, barHeight: 26)
                     }
                 }
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    private var header: some View {
+        HStack {
+            Text(entry.data.holidayName ?? "Dnes")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer()
+            Text(DayMath.dayNumber(entry.date))
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+        }
+    }
+
+    private func row(_ lesson: WidgetLesson, font: Font = .caption, barHeight: CGFloat = 22) -> some View {
+        HStack(spacing: 7) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(color(lesson.colorHex))
+                .frame(width: 3, height: barHeight)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(lesson.title)
+                    .font(font.weight(.semibold))
+                    .strikethrough(lesson.isCancelled)
+                    .lineLimit(1)
+                Text("\(lesson.time) · \(lesson.subtitle)")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if lesson.hasExam {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.red)
+            }
+            if lesson.hasHomework {
+                Image(systemName: "clock.fill")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    /// Na zamykací obrazovce se barvy přebarvují, proto se drží systémová barva.
+    private func color(_ hex: String) -> Color {
+        renderingMode == .fullColor ? Color(palette: Palette.color(hex: hex)) : .primary
     }
 }

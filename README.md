@@ -1,6 +1,6 @@
 # Osa
 
-Nativní iOS a watchOS plánovač pro školáky. Stojí na rozvrhu hodin, ke kterému se
+Nativní plánovač pro iPhone, iPad a Apple Watch určený školákům. Stojí na rozvrhu hodin, ke kterému se
 připojují písemky, domácí úkoly, suplování a běžné události.
 
 Středobodem aplikace je časová osa dne. Kolečka a ovály na levém okraji nesou
@@ -18,14 +18,18 @@ plynule vybarvuje podle aktuálního času.
   notifikace.
 - **Tlačítko +** – krátké klepnutí otevře nabídku (Suplování, Domácí úkol,
   Písemka, Událost), dlouhé podržení rovnou spustí zvolenou akci.
-- **Widgety** – Dnešní rozvrh a Písemky a úkoly (včetně zamykací obrazovky).
+- **Widgety** – Dnešní rozvrh a Písemky a úkoly ve všech velikostech: malý,
+  střední, velký, extra velký na iPadu a kruhový, obdélníkový i řádkový náhled
+  na zamykací obrazovce.
+- **iPad** – rozhraní se přizpůsobí šířce: postranní lišta místo spodní lišty
+  záložek, časová osa zůstává v čitelné šířce, widgety mají extra velkou mřížku.
 - **Apple Watch** – aktuální a následující hodina, dnešní program.
 
 ## Požadavky
 
 - macOS s Xcode 16 nebo novějším (iOS 17 SDK, watchOS 10 SDK).
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) – `brew install xcodegen`.
-- Cílové systémy: iOS 17+, watchOS 10+.
+- Cílové systémy: iOS 17+, iPadOS 17+, watchOS 10+.
 
 Liquid Glass se použije automaticky, když projekt sestavíš Xcode 26 a novějším
 (SDK s iOS 26). Na starším SDK se použije systémový materiál.
@@ -44,12 +48,12 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-0.1.ipa
+make ipa       # zabalí archiv do build/Osa-0.2.ipa
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v0.1` obsahuje nepodepsané `Osa-0.1.ipa`. Takové IPA
+Release `v0.2` obsahuje nepodepsané `Osa-0.2.ipa`. Takové IPA
 nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.

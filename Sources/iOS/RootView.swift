@@ -12,23 +12,14 @@ struct RootView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection: AppTab = .overview
     @State private var isQuickMenuOpen = false
     @State private var activeAction: QuickActionKind?
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            TabView(selection: $selection) {
-                OverviewView()
-                    .tabItem { Label("Přehled", systemImage: "calendar.day.timeline.left") }
-                    .tag(AppTab.overview)
-                PlanView()
-                    .tabItem { Label("Plán", systemImage: "checklist") }
-                    .tag(AppTab.plan)
-                SettingsView()
-                    .tabItem { Label("Nastavení", systemImage: "gearshape") }
-                    .tag(AppTab.settings)
-            }
+            tabs
 
             if isQuickMenuOpen {
                 Color.black.opacity(0.12)
@@ -44,8 +35,8 @@ struct RootView: View {
                 }
                 plusButton
             }
-            .padding(.trailing, 20)
-            .padding(.bottom, 74)
+            .padding(.trailing, sizeClass == .regular ? 32 : 20)
+            .padding(.bottom, sizeClass == .regular ? 28 : 74)
         }
         .animation(.snappy(duration: 0.22), value: isQuickMenuOpen)
         .sheet(item: $activeAction) { action in
@@ -60,6 +51,29 @@ struct RootView: View {
             guard phase == .active else { return }
             NotificationScheduler.shared.reschedule(context: context, settings: settings)
             WatchSyncService.shared.send(context: context, settings: settings)
+        }
+    }
+
+    @ViewBuilder
+    private var tabs: some View {
+        if #available(iOS 18.0, *), sizeClass == .regular {
+            tabBar.tabViewStyle(.sidebarAdaptable)
+        } else {
+            tabBar
+        }
+    }
+
+    private var tabBar: some View {
+        TabView(selection: $selection) {
+            OverviewView()
+                .tabItem { Label("Přehled", systemImage: "calendar.day.timeline.left") }
+                .tag(AppTab.overview)
+            PlanView()
+                .tabItem { Label("Plán", systemImage: "checklist") }
+                .tag(AppTab.plan)
+            SettingsView()
+                .tabItem { Label("Nastavení", systemImage: "gearshape") }
+                .tag(AppTab.settings)
         }
     }
 

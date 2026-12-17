@@ -37,57 +37,174 @@ struct TasksWidget: Widget {
         }
         .configurationDisplayName("Písemky a úkoly")
         .description("Nejbližší písemky a domácí úkoly.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([
+            .systemSmall,
+            .systemMedium,
+            .systemLarge,
+            .systemExtraLarge,
+            .accessoryCircular,
+            .accessoryRectangular,
+            .accessoryInline
+        ])
     }
 }
 
 struct TasksWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: TasksEntry
 
-    private var visibleTasks: [WidgetTask] {
-        family == .systemSmall
-            ? Array(entry.data.tasks.prefix(3))
-            : Array(entry.data.tasks.prefix(5))
+    private var tasks: [WidgetTask] { entry.data.tasks }
+
+    private var limit: Int {
+        switch family {
+        case .systemSmall: return 3
+        case .systemMedium: return 5
+        case .systemLarge: return 8
+        case .systemExtraLarge: return 12
+        default: return 2
+        }
     }
 
     var body: some View {
+        switch family {
+        case .accessoryInline:
+            Text(inlineText)
+        case .accessoryCircular:
+            circular
+        case .accessoryRectangular:
+            rectangular
+        case .systemExtraLarge:
+            extraLarge
+        default:
+            column
+        }
+    }
+
+    // MARK: - Zamykací obrazovka
+
+    private var inlineText: String {
+        guard let first = tasks.first else { return "Nic naplánováno" }
+        let prefix = first.kind == .exam ? "Písemka" : "Úkol"
+        return "\(prefix): \(first.subject) · \(first.dateLabel)"
+    }
+
+    private var circular: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 0) {
+                Image(systemName: "checklist")
+                    .font(.caption2)
+                Text("\(tasks.count)")
+                    .font(.title3.weight(.bold))
+                Text("položek")
+                    .font(.system(size: 8))
+            }
+            .widgetAccentable()
+        }
+    }
+
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Písemky a úkoly")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+            if tasks.isEmpty {
+                Text("Nic naplánováno")
+                    .font(.headline)
+                    .widgetAccentable()
+            } else {
+                ForEach(Array(tasks.prefix(2))) { task in
+                    HStack(spacing: 5) {
+                        Image(systemName: task.kind == .exam ? "exclamationmark.circle.fill" : "clock.fill")
+                            .font(.system(size: 9, weight: .semibold))
+                        Text(task.subject)
+                            .font(.caption.weight(.semibold))
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text(task.dateLabel)
+                            .font(.system(size: 9))
+                            .foregroundStyle(.secondary)
+                    }
+                    .widgetAccentable()
+                }
+            }
+        }
+    }
+
+    // MARK: - Plocha
+
+    private var column: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Písemky a úkoly")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
 
-            if visibleTasks.isEmpty {
+            if tasks.isEmpty {
                 Spacer()
                 Text("Nic naplánováno")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
             } else {
-                ForEach(visibleTasks) { task in
-                    HStack(spacing: 7) {
-                        Image(systemName: task.kind == .exam ? "exclamationmark.circle.fill" : "clock.fill")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(Color(palette: Palette.color(hex: task.colorHex)))
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(task.subject)
-                                .font(.caption.weight(.semibold))
-                                .lineLimit(1)
-                            if !task.detail.isEmpty {
-                                Text(task.detail)
-                                    .font(.system(size: 9))
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        Text(task.timeLabel.isEmpty ? task.dateLabel : "\(task.dateLabel) \(task.timeLabel)")
-                            .font(.system(size: 9))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                ForEach(Array(tasks.prefix(limit))) { task in
+                    row(task)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private var extraLarge: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Písemky a úkoly")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            if tasks.isEmpty {
+                Spacer()
+                Text("Nic naplánováno")
+                    .font(.title3.weight(.semibold))
+                Spacer()
+            } else {
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 16, alignment: .leading), GridItem(.flexible(), spacing: 16, alignment: .leading)],
+                    alignment: .leading,
+                    spacing: 10
+                ) {
+                    ForEach(Array(tasks.prefix(limit))) { task in
+                        row(task, font: .subheadline)
                     }
                 }
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    private func row(_ task: WidgetTask, font: Font = .caption) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: task.kind == .exam ? "exclamationmark.circle.fill" : "clock.fill")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(accent(task.colorHex))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(task.subject)
+                    .font(font.weight(.semibold))
+                    .lineLimit(1)
+                if !task.detail.isEmpty {
+                    Text(task.detail)
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            Text(task.timeLabel.isEmpty ? task.dateLabel : "\(task.dateLabel) \(task.timeLabel)")
+                .font(.system(size: 9))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+    }
+
+    private func accent(_ hex: String) -> Color {
+        renderingMode == .fullColor ? Color(palette: Palette.color(hex: hex)) : .primary
     }
 }
