@@ -59,6 +59,8 @@ struct PlannedEvent: Equatable {
     var notes: String
     /// 0 = jednorázová, 1 = každý týden, 2 = každé dva týdny…
     var repeatWeeks: Int
+    /// 1 = každý den. Má přednost před repeatWeeks.
+    var repeatDays: Int = 0
 }
 
 /// Jeden prvek na časové ose dne.
@@ -283,6 +285,7 @@ enum DayPlanner {
             to: DayMath.startOfDay(date)
         ).day ?? 0
         guard days >= 0 else { return false }
+        if event.repeatDays > 0 { return days % event.repeatDays == 0 }
         guard event.repeatWeeks > 0 else { return days == 0 }
         return days % (7 * event.repeatWeeks) == 0
     }

@@ -18,12 +18,12 @@ struct ExamForm: View {
     @State private var subjectShort = ""
     @State private var topic = ""
     @State private var date = DayMath.startOfDay(.now)
-    @State private var period = 1
+    @State private var period: Int?
     @State private var periodWasChosen = false
     @State private var didLoad = false
 
     private var canSave: Bool {
-        !subjectName.trimmingCharacters(in: .whitespaces).isEmpty
+        !subjectName.trimmingCharacters(in: .whitespaces).isEmpty && period != nil
     }
 
     var body: some View {
@@ -122,6 +122,7 @@ struct ExamForm: View {
     }
 
     private func save() {
+        guard let period else { return }
         let name = subjectName.trimmingCharacters(in: .whitespaces)
         if let exam {
             exam.subjectName = name

@@ -9,6 +9,29 @@ extension Color {
     static var osaSeparator: Color { Color(uiColor: .separator) }
 }
 
+struct OsaGlassShape<S: Shape>: View {
+    let shape: S
+
+    var body: some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            shape
+                .fill(Color.clear)
+                .glassEffect(.regular, in: shape)
+                .allowsHitTesting(false)
+        } else {
+            shape
+                .fill(.ultraThinMaterial)
+                .allowsHitTesting(false)
+        }
+        #else
+        shape
+            .fill(.ultraThinMaterial)
+            .allowsHitTesting(false)
+        #endif
+    }
+}
+
 /// Liquid Glass, když je k dispozici SDK s iOS 26, jinak systémový materiál.
 struct OsaGlassModifier: ViewModifier {
     var cornerRadius: CGFloat = 22
@@ -30,6 +53,14 @@ struct OsaGlassModifier: ViewModifier {
 extension View {
     func osaGlass(cornerRadius: CGFloat = 22) -> some View {
         modifier(OsaGlassModifier(cornerRadius: cornerRadius))
+    }
+
+    /// Sklo jako podklad pod tlačítky. Na rozdíl od `osaGlass` nepřijímá doteky,
+    /// takže tlačítka nad ním fungují.
+    func osaGlassBackground<S: Shape>(_ shape: S) -> some View {
+        background {
+            OsaGlassShape(shape: shape)
+        }
     }
 
     func osaCard(cornerRadius: CGFloat = 20) -> some View {

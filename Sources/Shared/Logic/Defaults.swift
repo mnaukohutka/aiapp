@@ -44,11 +44,25 @@ enum Defaults {
         repeatOptions.first(where: { $0.weeks == weeks })?.title ?? "Každý týden"
     }
 
-    static let eventRepeatOptions: [(weeks: Int, title: String)] = [
-        (0, "Neopakovat"),
-        (1, "Každý týden"),
-        (2, "Každé 2 týdny"),
-        (3, "Každé 3 týdny"),
-        (4, "Každé 4 týdny")
+    struct EventRepeatOption: Identifiable, Hashable {
+        let id: String
+        let title: String
+        let days: Int
+        let weeks: Int
+
+        static let noRepeat = EventRepeatOption(id: "none", title: "Neopakovat", days: 0, weeks: 0)
+    }
+
+    static let eventRepeatOptions: [EventRepeatOption] = [
+        .noRepeat,
+        EventRepeatOption(id: "daily", title: "Každý den", days: 1, weeks: 0),
+        EventRepeatOption(id: "weekly", title: "Každý týden", days: 0, weeks: 1),
+        EventRepeatOption(id: "biweekly", title: "Každé 2 týdny", days: 0, weeks: 2),
+        EventRepeatOption(id: "triweekly", title: "Každé 3 týdny", days: 0, weeks: 3),
+        EventRepeatOption(id: "quadweekly", title: "Každé 4 týdny", days: 0, weeks: 4)
     ]
+
+    static func eventRepeatOption(days: Int, weeks: Int) -> EventRepeatOption {
+        eventRepeatOptions.first { $0.days == days && $0.weeks == weeks } ?? .noRepeat
+    }
 }

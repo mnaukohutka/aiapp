@@ -65,12 +65,12 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-0.5.ipa
+make ipa       # zabalí archiv do build/Osa-0.5.1.ipa
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v0.5` obsahuje nepodepsané `Osa-0.5.ipa`. Takové IPA
+Release `v0.5.1` obsahuje nepodepsané `Osa-0.5.1.ipa`. Takové IPA
 nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.

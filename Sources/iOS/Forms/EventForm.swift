@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct EventForm: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query private var events: [EventItem]
     @Query(sort: \BellTime.period) private var bells: [BellTime]
@@ -16,7 +17,11 @@ struct EventForm: View {
     @State private var iconName = "star.fill"
     @State private var notes = ""
     @State private var repeatWeeks = 0
+    @State private var repeatDays = 0
     @State private var didLoad = false
+
+    var event: EventItem? = nil
+    var prefillDate: Date?
 
     private var suggestions: [EventItem] {
         let query = Palette.normalized(title)
@@ -51,7 +56,7 @@ struct EventForm: View {
 
     var body: some View {
         FormSheet(
-            title: "Událost",
+            title: event == nil ? "Událost" : "Upravit událost",
             saveTitle: "Uložit",
             canSave: canSave,
             onSave: save
@@ -99,9 +104,9 @@ struct EventForm: View {
             }
 
             Section {
-                Picker("Opakování", selection: $repeatWeeks) {
-                    ForEach(Defaults.eventRepeatOptions, id: \.weeks) { option in
-                        Text(option.title).tag(option.weeks)
+                Picker("Opakování", selection: repeatSelection) {
+                    ForEach(Defaults.eventRepeatOptions) { option in
+                        Text(option.title).tag(option.id)
                     }
                 }
             }
@@ -115,30 +120,74 @@ struct EventForm: View {
                     .lineLimit(2...5)
             }
         }
+        .onAppear(perform: load)
     }
 
-    private func apply(_ event: EventItem) {
+    private var repeatSelection: Binding<String> {
+        Binding(
+            get: { Defaults.eventRepeatOption(days: repeatDays, weeks: repeatWeeks).id },
+            set: { id in
+                let option = Defaults.eventRepeatOptions.first { $0.id == id } ?? .noRepeat
+                repeatDays = option.days
+                repeatWeeks = option.weeks
+            }
+        )
+    }
+
+    private func apply(_ suggestion: EventItem) {
+        title = suggestion.title
+        startMinute = suggestion.startMinute
+        endMinute = suggestion.endMinute
+        iconName = suggestion.iconName
+        notes = suggestion.notes
+        repeatWeeks = suggestion.repeatWeeks
+        repeatDays = suggestion.repeatDays ?? 0
+    }
+
+    private func load() {
+        guard !didLoad else { return }
+        didLoad = true
+        guard let event else {
+            if let prefillDate { date = prefillDate }
+            return
+        }
         title = event.title
+        date = event.date
         startMinute = event.startMinute
         endMinute = event.endMinute
         iconName = event.iconName
         notes = event.notes
         repeatWeeks = event.repeatWeeks
+        repeatDays = event.repeatDays ?? 0
     }
 
     private func save() {
-        context.insert(
-            EventItem(
-                title: title.trimmingCharacters(in: .whitespaces),
-                date: DayMath.startOfDay(date),
-                startMinute: startMinute,
-                endMinute: endMinute,
-                iconName: iconName,
-                notes: notes,
-                repeatWeeks: repeatWeeks
+        let name = title.trimmingCharacters(in: .whitespaces)
+        if let event {
+            event.title = name
+            event.date = DayMath.startOfDay(date)
+            event.startMinute = startMinute
+            event.endMinute = endMinute
+            event.iconName = iconName
+            event.notes = notes
+            event.repeatWeeks = repeatWeeks
+            event.repeatDays = repeatDays == 0 ? nil : repeatDays
+        } else {
+            context.insert(
+                EventItem(
+                    title: name,
+                    date: DayMath.startOfDay(date),
+                    startMinute: startMinute,
+                    endMinute: endMinute,
+                    iconName: iconName,
+                    notes: notes,
+                    repeatWeeks: repeatWeeks,
+                    repeatDays: repeatDays
+                )
             )
-        )
+        }
         try? context.save()
         Haptics.success()
+        dismiss()
     }
 }

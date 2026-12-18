@@ -31,43 +31,39 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var selection: AppTab = .overview
     @State private var isQuickMenuOpen = false
     @State private var activeAction: QuickActionKind?
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            TabView(selection: $selection) {
-                OverviewView()
-                    .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
-                    .tag(AppTab.overview)
-                PlanView()
-                    .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
-                    .tag(AppTab.plan)
-                SettingsView()
-                    .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
-                    .tag(AppTab.settings)
-            }
-
+        TabView(selection: $selection) {
+            OverviewView()
+                .toolbar(.hidden, for: .tabBar)
+                .tag(AppTab.overview)
+            PlanView()
+                .toolbar(.hidden, for: .tabBar)
+                .tag(AppTab.plan)
+            SettingsView()
+                .toolbar(.hidden, for: .tabBar)
+                .tag(AppTab.settings)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            bottomArea
+        }
+        .overlay {
             if isQuickMenuOpen {
-                Color.black.opacity(0.12)
-                    .ignoresSafeArea()
-                    .onTapGesture { closeMenu() }
-                    .transition(.opacity)
+                dimLayer
             }
-
-            plusButton
-                .padding(.trailing, 16)
-                .padding(.bottom, plusBottomPadding)
-
+        }
+        .overlay(alignment: .bottom) {
             if isQuickMenuOpen {
                 quickMenu
-                    .padding(.trailing, 16)
-                    .padding(.bottom, plusBottomPadding + 62)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 74)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isQuickMenuOpen)
         .sheet(item: $activeAction) { action in
             QuickActionSheet(kind: action)
         }
@@ -102,43 +98,90 @@ struct RootView: View {
         }
     }
 
-    /// Na iOS 26 je lišta záložek plovoucí, takže tlačítko + sedí na její úrovni.
-    /// Na starším systému by se překrývalo se záložkou, proto je o kus výš.
-    private var plusBottomPadding: CGFloat {
-        if #available(iOS 26.0, *) { return 51 }
-        return 93
+    // MARK: - Spodní lišta
+
+    private var bottomArea: some View {
+        HStack(spacing: 12) {
+            tabBar
+            plusButton
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 4)
+    }
+
+    private var tabBar: some View {
+        HStack(spacing: 0) {
+            ForEach(AppTab.allCases) { tab in
+                tabButton(tab)
+            }
+        }
+        .padding(6)
+        .osaGlassBackground(Capsule(style: .continuous))
+    }
+
+    private func tabButton(_ tab: AppTab) -> some View {
+        let isSelected = selection == tab
+        return Button {
+            guard selection != tab else { return }
+            Haptics.impact(.light)
+            selection = tab
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: tab.iconName)
+                    .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
+                Text(tab.title)
+                    .font(.system(size: 10, weight: .medium))
+            }
+            .foregroundStyle(isSelected ? Color(palette: settings.accent) : Color.secondary)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background {
+                if isSelected {
+                    Capsule(style: .continuous)
+                        .fill(Color(palette: settings.accent).opacity(0.14))
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var plusButton: some View {
-        ZStack {
-            Circle()
-                .fill(Color(palette: settings.accent))
-                .shadow(color: Color(palette: settings.accent).opacity(0.35), radius: 10, y: 4)
-            Image(systemName: isQuickMenuOpen ? "xmark" : "plus")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.white)
-                .rotationEffect(.degrees(isQuickMenuOpen ? 90 : 0))
-        }
-        .frame(width: 48, height: 48)
-        .contentShape(.circle)
-        .onTapGesture { toggleMenu() }
-        .onLongPressGesture(minimumDuration: 0.35) {
-            Haptics.impact(.medium)
-            isQuickMenuOpen = false
-            activeAction = settings.longPressAction
-        }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("Přidat")
-        .accessibilityHint("Klepnutím otevřeš nabídku, podržením rovnou \(settings.longPressAction.title.lowercased()).")
+        Image(systemName: isQuickMenuOpen ? "xmark" : "plus")
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(Color(palette: settings.accent))
+            .rotationEffect(.degrees(isQuickMenuOpen ? 90 : 0))
+            .frame(width: 58, height: 58)
+            .contentShape(.circle)
+            .osaGlassBackground(Circle())
+            .onTapGesture { toggleMenu() }
+            .onLongPressGesture(minimumDuration: 0.4) {
+                Haptics.impact(.medium)
+                isQuickMenuOpen = false
+                activeAction = settings.longPressAction
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Přidat")
+            .accessibilityHint("Klepnutím otevřeš nabídku, podržením rovnou \(settings.longPressAction.title.lowercased()).")
+            .accessibilityAction { toggleMenu() }
+    }
+
+    private var dimLayer: some View {
+        Color.black.opacity(0.12)
+            .ignoresSafeArea()
+            .contentShape(.rect)
+            .onTapGesture { closeMenu() }
+            .accessibilityHidden(true)
     }
 
     private var quickMenu: some View {
         VStack(alignment: .trailing, spacing: 10) {
             ForEach(QuickActionKind.allCases) { action in
                 Button {
-                    Haptics.impact(.light)
-                    isQuickMenuOpen = false
-                    activeAction = action
+                    open(action)
                 } label: {
                     HStack(spacing: 10) {
                         Text(action.title)
@@ -149,20 +192,40 @@ struct RootView: View {
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
-                    .osaGlass(cornerRadius: 22)
+                    .contentShape(.rect)
+                    .osaGlassBackground(Capsule(style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
+
+    // MARK: - Akce
 
     private func toggleMenu() {
         Haptics.impact(.light)
-        isQuickMenuOpen.toggle()
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+            isQuickMenuOpen.toggle()
+        }
     }
 
     private func closeMenu() {
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { isQuickMenuOpen = false }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.18)) {
+            isQuickMenuOpen = false
+        }
+    }
+
+    private func open(_ action: QuickActionKind) {
+        Haptics.impact(.light)
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.18)) {
+            isQuickMenuOpen = false
+        }
+        // Menu se nejdřív zavře, formulář otevíráme až v dalším cyklu.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(30))
+            activeAction = action
+        }
     }
 }
 

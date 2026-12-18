@@ -1,40 +1,36 @@
-# Osa 0.5 — oprava widgetů a návrat nativní lišty
+# Osa 0.5.1 — dotažení detailů
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
 ## Opravy
 
-- **Widgety**: aplikace po každé změně dat zapíše snímek do sdíleného úložiště
-  (app group) a zavolá `WidgetCenter.reloadAllTimelines()`. Widget už neotvírá
-  databázi, čte hotový JSON, takže se načte rychle a nepadá.
-  Snímek se obnovuje při startu, po každém uložení, po návratu do aplikace
-  a po přepnutí zkratek. Widgety respektují nastavení zkratek předmětů.
-- **Hlavní nabídka**: zpět nativní lišta záložek (TabView). Tlačítko + sedí na
-  její úrovni; na iOS 26 se zarovná k plovoucí liště, na starším systému je
-  o kus výš, aby nepřekrývalo záložku Nastavení.
-- Nabídka rychlých akcí se otevírá nad tlačítkem +.
-- Snímek pro widgety se počítá znovu, když je z jiného dne, takže widget
-  nezůstane viset na včerejším rozvrhu.
-- Prázdný widget už neříká „Volný den“, ale poradí „Otevři Osu“ — pozná totiž
-  rozdíl mezi volným dnem a chybějícími daty.
-- Build 8.
+- **Tlačítko + je součástí menu, ale oddělené.** Spodní lišta má tři záložky
+  ve skleněném pouzdře a hned vedle stojí samostatné kolečko s +. Stejný vzor,
+  jaký Apple používá pro Hledat v iOS 26.
+- **Nabídka u + funguje.** Sklo se už nekreslí přímo na tlačítka, ale jako
+  podklad, který nepřijímá doteky. Dřív skleněná vrstva polykala klepnutí,
+  takže se menu otevřelo, ale položky nereagovaly.
+- **Okna se po uložení zavřou sama.** Formulář suplování a události dřív
+  `dismiss()` vůbec nevolal. Teď zavírání jistí i samotný rám formuláře.
+- **Žádná předvybraná hodina.** Formuláře začínají na „Vybrat hodinu“ a hodinu
+  doplní až návrh z rozvrhu podle předmětu a data. Suplování už nenabízí
+  předvyplněný první předmět.
+- **Odpadlá hodina mezi hodinami.** Přepínač je hned pod výběrem hodiny,
+  ne až na konci formuláře.
+- **Zrušit suplování.** Detail suplované hodiny má tlačítko „Zrušit suplování“;
+  hodina se vrátí k původnímu rozvrhu.
+- **Události v detailu.** Klepnutí na událost v ose otevře detail s tlačítky
+  Upravit a Smazat.
+- **Denní opakování událostí.** Opakování nabízí Každý den, Každý týden
+  a každé 2, 3 nebo 4 týdny.
 
-## Z 0.4
+## Z 0.5
 
-- Pulzující bod aktuálního času, haptika a pružinové odškrtnutí úkolů.
-- Kontextový pozdrav, atmosféra dne, odpočet do konce školy a do víkendu.
-
-## Z 0.3
-
-- Detail hodiny, našeptávání témat a zadání, předvyplnění písemky i úkolu.
-
-## Z 0.2
-
-- iPad, všechny velikosti widgetů, deep linky, VoiceOver, Dynamic Type.
+- Widgety čtou sdílený JSON snímek a obnovují se po každé změně dat.
+- Prázdný widget pozná chybějící data a poradí otevřít aplikaci.
 
 ## Známá omezení
 
 - Widgety a Apple Watch potřebují app group `group.com.osa.app` v podpisovém
-  profilu. U nepodepsané bety se data do widgetů nedostanou, protože systém
-  sdílený kontejner nepovolí.
-- Notifikace vyžadují povolení; bez podpisu je aplikace po čase vyprší.
+  profilu. V simulátoru to funguje bez podpisu.
+- Notifikace vyžadují povolení; bez podpisu aplikace po čase vyprší.

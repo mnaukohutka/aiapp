@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 
 struct SubstitutionForm: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query(sort: \Subject.name) private var subjects: [Subject]
     @Query(sort: \BellTime.period) private var bells: [BellTime]
@@ -9,7 +10,7 @@ struct SubstitutionForm: View {
     @Query private var substitutions: [Substitution]
 
     @State private var date = DayMath.day(offset: 1)
-    @State private var period = 1
+    @State private var period: Int?
     @State private var subjectName = ""
     @State private var subjectShort = ""
     @State private var teacher = ""
@@ -17,14 +18,14 @@ struct SubstitutionForm: View {
     @State private var room = ""
     @State private var iconName = "book.closed.fill"
     @State private var isCancelled = false
-    @State private var didLoad = false
 
     private var canSave: Bool {
-        !subjectName.trimmingCharacters(in: .whitespaces).isEmpty
+        !subjectName.trimmingCharacters(in: .whitespaces).isEmpty && period != nil
     }
 
     private var scheduledLesson: TimetableEntry? {
         let weekday = DayMath.weekday(of: date)
+        guard let period else { return nil }
         return lessons.first { entry in
             entry.weekday == weekday && entry.period == period && DayPlanner.occurs(entry.planned, on: date)
         }
@@ -40,6 +41,13 @@ struct SubstitutionForm: View {
             Section {
                 DatePicker("Datum", selection: $date, displayedComponents: .date)
                 PeriodField(period: $period, bells: bells)
+                Toggle("Odpadlá hodina", isOn: $isCancelled)
+            } footer: {
+                if let scheduledLesson {
+                    Text("V rozvrhu: \(scheduledLesson.subjectName) · \(scheduledLesson.room)")
+                } else {
+                    Text("Na tuto hodinu v rozvrhu nic není.")
+                }
             }
 
             Section {
@@ -65,36 +73,11 @@ struct SubstitutionForm: View {
                 TextField("Místnost", text: $room)
             }
 
-            Section {
-                Toggle("Odpadlá hodina", isOn: $isCancelled)
-            } footer: {
-                if let scheduledLesson {
-                    Text("V rozvrhu: \(scheduledLesson.subjectName) · \(scheduledLesson.room)")
-                } else {
-                    Text("Na tuto hodinu v rozvrhu nic není.")
-                }
-            }
-        }
-        .onAppear(perform: loadDefaults)
-    }
-
-    private func loadDefaults() {
-        guard !didLoad else { return }
-        didLoad = true
-        if subjectName.isEmpty, let first = subjects.first {
-            subjectName = first.name
-            subjectShort = first.shortName
-            teacher = first.teacher
-            teacherShort = first.teacherShort
-            room = first.room
-            iconName = first.iconName
-        }
-        if bells.first(where: { $0.period == period }) == nil, let firstBell = bells.first {
-            period = firstBell.period
         }
     }
 
     private func save() {
+        guard let period else { return }
         let name = subjectName.trimmingCharacters(in: .whitespaces)
         let day = DayMath.startOfDay(date)
         let existing = substitutions.first {
@@ -126,5 +109,6 @@ struct SubstitutionForm: View {
         }
         try? context.save()
         Haptics.success()
+        dismiss()
     }
 }

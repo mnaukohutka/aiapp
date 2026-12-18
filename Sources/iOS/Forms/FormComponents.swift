@@ -76,17 +76,19 @@ struct SubjectField: View {
 }
 
 struct PeriodField: View {
-    @Binding var period: Int
+    @Binding var period: Int?
     let bells: [BellTime]
+    var placeholder: String = "Vybrat hodinu"
 
     var body: some View {
         Picker("Hodina", selection: $period) {
+            Text(placeholder).tag(Int?.none)
             ForEach(bells.isEmpty ? [1] : bells.map(\.period), id: \.self) { value in
                 if let bell = bells.first(where: { $0.period == value }) {
                     Text("\(value). hodina · \(DayMath.timeString(bell.startMinute))")
-                        .tag(value)
+                        .tag(Int?.some(value))
                 } else {
-                    Text("\(value). hodina").tag(value)
+                    Text("\(value). hodina").tag(Int?.some(value))
                 }
             }
         }
@@ -129,8 +131,11 @@ struct FormSheet<Content: View>: View {
                     Button("Zrušit") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(saveTitle, action: onSave)
-                        .disabled(!canSave)
+                    Button(saveTitle) {
+                        onSave()
+                        dismiss()
+                    }
+                    .disabled(!canSave)
                 }
             }
         }

@@ -7,6 +7,8 @@ struct LessonDetailView: View {
     @Environment(\.modelContext) private var context
     @Query private var exams: [Exam]
     @Query private var homework: [Homework]
+    @Query private var substitutions: [Substitution]
+    @Query private var events: [EventItem]
     @Query(sort: \BellTime.period) private var bells: [BellTime]
 
     let item: DayItem
@@ -18,12 +20,14 @@ struct LessonDetailView: View {
         case newExam
         case newHomework
         case editExam(Exam)
+        case editEvent(EventItem)
 
         var id: String {
             switch self {
             case .newExam: return "new-exam"
             case .newHomework: return "new-homework"
             case .editExam(let exam): return "edit-\(String(describing: exam.persistentModelID))"
+            case .editEvent(let event): return "event-\(String(describing: event.persistentModelID))"
             }
         }
     }
@@ -49,8 +53,15 @@ struct LessonDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
-                    examSection
-                    homeworkSection
+                    if item.kind == .event {
+                        eventSection
+                    } else {
+                        examSection
+                        homeworkSection
+                        if item.isSubstitution {
+                            substitutionSection
+                        }
+                    }
                 }
                 .padding(20)
                 .frame(maxWidth: 620)
@@ -81,6 +92,8 @@ struct LessonDetailView: View {
                 )
             case .editExam(let exam):
                 ExamForm(exam: exam)
+            case .editEvent(let event):
+                EventForm(event: event)
             }
         }
     }
@@ -128,6 +141,98 @@ struct LessonDetailView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .osaCard()
+    }
+
+    /// Suplování, které k této hodině patří.
+    private var matchingSubstitution: Substitution? {
+        guard let period = item.period else { return nil }
+        return substitutions.first {
+            DayMath.isSameDay($0.date, date) && $0.period == period
+        }
+    }
+
+    /// Událost, která na ose odpovídá tomuto prvku.
+    private var matchingEvent: EventItem? {
+        let normalized = Palette.normalized(item.colorName)
+        return events.first {
+            Palette.normalized($0.title) == normalized
+                && $0.startMinute == item.startMinute
+                && DayPlanner.occurs($0.planned, on: date)
+        }
+    }
+
+    private var eventSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Událost")
+                .font(.headline)
+
+            if let event = matchingEvent {
+                if !event.notes.isEmpty {
+                    Text(event.notes)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                HStack(spacing: 10) {
+                    Button {
+                        sheet = .editEvent(event)
+                    } label: {
+                        Label("Upravit", systemImage: "pencil")
+                            .font(.subheadline.weight(.medium))
+                    }
+                    .buttonStyle(.bordered)
+
+                    Button(role: .destructive) {
+                        delete(event)
+                    } label: {
+                        Label("Smazat", systemImage: "trash")
+                            .font(.subheadline.weight(.medium))
+                    }
+                    .buttonStyle(.bordered)
+                }
+            } else {
+                Text("Událost už v kalendáři není.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .osaCard()
+    }
+
+    private var substitutionSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Suplování")
+                .font(.headline)
+            Button(role: .destructive) {
+                cancelSubstitution()
+            } label: {
+                Label("Zrušit suplování", systemImage: "arrow.uturn.backward")
+                    .font(.subheadline.weight(.medium))
+            }
+            .buttonStyle(.bordered)
+            Text("Hodina se vrátí k původnímu rozvrhu.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .osaCard()
+    }
+
+    private func cancelSubstitution() {
+        guard let substitution = matchingSubstitution else { return }
+        context.delete(substitution)
+        try? context.save()
+        Haptics.success()
+        dismiss()
+    }
+
+    private func delete(_ event: EventItem) {
+        context.delete(event)
+        try? context.save()
+        Haptics.impact(.medium)
+        dismiss()
     }
 
     private var holidayName: String? {

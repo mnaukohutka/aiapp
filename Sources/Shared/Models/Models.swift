@@ -247,6 +247,8 @@ final class EventItem {
     var iconName: String
     var notes: String
     var repeatWeeks: Int
+    /// 1 = každý den. Prázdné = denní opakování vypnuté.
+    var repeatDays: Int?
     var createdAt: Date
 
     init(
@@ -257,6 +259,7 @@ final class EventItem {
         iconName: String = "star.fill",
         notes: String = "",
         repeatWeeks: Int = 0,
+        repeatDays: Int = 0,
         createdAt: Date = .now
     ) {
         self.title = title
@@ -266,6 +269,7 @@ final class EventItem {
         self.iconName = iconName
         self.notes = notes
         self.repeatWeeks = repeatWeeks
+        self.repeatDays = repeatDays == 0 ? nil : repeatDays
         self.createdAt = createdAt
     }
 
@@ -277,7 +281,8 @@ final class EventItem {
             endMinute: endMinute,
             iconName: iconName,
             notes: notes,
-            repeatWeeks: repeatWeeks
+            repeatWeeks: repeatWeeks,
+            repeatDays: repeatDays ?? 0
         )
     }
 }
