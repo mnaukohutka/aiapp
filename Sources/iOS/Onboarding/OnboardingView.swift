@@ -4,34 +4,41 @@ import SwiftData
 struct OnboardingView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.modelContext) private var context
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \BellTime.period) private var bells: [BellTime]
 
     @State private var page = 0
     @State private var addStarterSubjects = true
+    @State private var district = ""
     @State private var isFinishing = false
+
+    private let lastPage = 3
 
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $page) {
                 welcomePage.tag(0)
                 bellsPage.tag(1)
-                finishPage.tag(2)
+                districtPage.tag(2)
+                finishPage.tag(3)
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
-            .animation(.smooth, value: page)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: page)
 
             HStack(spacing: 12) {
                 if page > 0 {
                     Button("Zpět") {
-                        withAnimation { page -= 1 }
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { page -= 1 }
                     }
                     .buttonStyle(.bordered)
+                    .transition(.opacity.combined(with: .move(edge: .leading)))
                 }
-                Button(page == 2 ? "Začít" : "Pokračovat") {
-                    if page == 2 {
+
+                Button(page == lastPage ? "Začít" : "Pokračovat") {
+                    if page == lastPage {
                         finish()
                     } else {
-                        withAnimation { page += 1 }
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { page += 1 }
                     }
                 }
                 .buttonStyle(.borderedProminent)
@@ -39,6 +46,7 @@ struct OnboardingView: View {
                 .disabled(isFinishing)
             }
             .padding(20)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: page)
         }
         .background(Color.osaBackground)
         .task {
@@ -46,21 +54,70 @@ struct OnboardingView: View {
         }
     }
 
+    // MARK: - Stránky
+
     private var welcomePage: some View {
-        VStack(spacing: 18) {
-            Spacer()
+        VStack(spacing: 16) {
+            Spacer(minLength: 0)
+
             Image(systemName: "calendar.day.timeline.left")
-                .font(.system(size: 64, weight: .regular))
+                .font(.system(size: 58, weight: .regular))
                 .foregroundStyle(Color(palette: settings.accent))
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+
             Text("Osa")
-                .font(.system(size: 40, weight: .bold, design: .rounded))
+                .font(.system(size: 42, weight: .bold, design: .rounded))
+
             Text("Plánovač postavený na rozvrhu.\nHodiny, písemky a úkoly na jedné ose.")
                 .font(.body)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-            Spacer()
+                .padding(.bottom, 6)
+
+            VStack(spacing: 10) {
+                featureRow(
+                    icon: "calendar.day.timeline.left",
+                    title: "Osa dne",
+                    text: "Vidíš, co právě běží a co přijde."
+                )
+                featureRow(
+                    icon: "exclamationmark.circle.fill",
+                    title: "Písemky včas",
+                    text: "Víš o nich dřív, než začne hodina."
+                )
+                featureRow(
+                    icon: "checklist",
+                    title: "Úkoly pod kontrolou",
+                    text: "Odškrtneš je jedním klepnutím."
+                )
+            }
+            .padding(.horizontal, 4)
+
+            Spacer(minLength: 0)
         }
-        .padding(28)
+        .padding(26)
+    }
+
+    private func featureRow(icon: String, title: String, text: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color(palette: settings.accent))
+                .frame(width: 34, height: 34)
+                .background(Color(palette: settings.accent).opacity(0.14), in: .circle)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(text)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(Color.osaFill, in: .rect(cornerRadius: 14, style: .continuous))
     }
 
     private var bellsPage: some View {
@@ -83,10 +140,52 @@ struct OnboardingView: View {
         .padding(24)
     }
 
+    private var districtPage: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Odkud dojíždíš")
+                .font(.title2.weight(.bold))
+            Text("Vyber okres, kde sídlí škola. Podle něj se dopočítají jarní prázdniny.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            Picker("Okres", selection: $district) {
+                Text("Nevybráno").tag("")
+                ForEach(CzechHolidays.districts, id: \.self) { name in
+                    Text(name).tag(name)
+                }
+            }
+            .pickerStyle(.menu)
+            .padding(.vertical, 4)
+
+            if let group = CzechHolidays.group(for: district) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Skupina \(group)", systemImage: "snowflake")
+                        .font(.subheadline.weight(.semibold))
+                    Text(springBreakText(group: group))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.osaFill, in: .rect(cornerRadius: 14, style: .continuous))
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            } else {
+                Text("Když okres nevybereš, prázdniny dopočítat nemůžeme. Doplníš to v Nastavení → Trvalé bydliště.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+        }
+        .padding(24)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: district)
+    }
+
     private var finishPage: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Poslední krok")
                 .font(.title2.weight(.bold))
+
             Toggle(isOn: $addStarterSubjects) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Přidat ukázkové předměty")
@@ -98,12 +197,41 @@ struct OnboardingView: View {
             .padding()
             .osaCard()
 
-            Text("Rozvrh vytvoříš v Nastavení → Vyučovací hodiny. Písemky a úkoly přidáš tlačítkem +.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                summaryRow("Rozvrh", "Nastavení → Vyučovací hodiny")
+                summaryRow("Písemky a úkoly", "tlačítko + v liště")
+                summaryRow("Připomínky", "Nastavení → Připomínky")
+            }
+            .padding()
+            .osaCard()
+
             Spacer()
         }
         .padding(24)
+    }
+
+    private func summaryRow(_ title: String, _ detail: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(Color(palette: settings.accent))
+            Text(title)
+                .font(.subheadline.weight(.medium))
+            Text(detail)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+        }
+    }
+
+    // MARK: - Akce
+
+    private func springBreakText(group: Int) -> String {
+        let calendar = DayMath.calendar
+        let year = calendar.component(.year, from: .now)
+        let schoolYear = calendar.component(.month, from: .now) >= 4 ? year + 1 : year
+        let entry = CzechHolidays.springBreak(group: group, year: schoolYear)
+        return "\(DayMath.dayNumber(entry.start)) – \(DayMath.dayNumber(entry.end))"
     }
 
     private func finish() {
@@ -112,6 +240,8 @@ struct OnboardingView: View {
         if addStarterSubjects {
             Seeder.seedStarterSubjects(context: context)
         }
+        settings.setResidence(district)
+        HolidaySync.sync(context: context, settings: settings)
         settings.setDidFinishOnboarding(true)
         Task {
             await NotificationScheduler.shared.prepare(context: context, settings: settings)

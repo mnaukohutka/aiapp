@@ -18,6 +18,11 @@ struct SubstitutionForm: View {
     @State private var room = ""
     @State private var iconName = "book.closed.fill"
     @State private var isCancelled = false
+    @State private var didPrefill = false
+
+    var prefillDate: Date? = nil
+    var prefillPeriod: Int? = nil
+    var prefillSubject: String? = nil
 
     private var canSave: Bool {
         guard period != nil else { return false }
@@ -85,6 +90,26 @@ struct SubstitutionForm: View {
             }
 
         }
+        .onAppear(perform: prefillIfNeeded)
+    }
+
+    /// Otevření z detailu hodiny: datum, hodina i předmět jsou předvyplné.
+    private func prefillIfNeeded() {
+        guard !didPrefill else { return }
+        didPrefill = true
+        if let prefillDate { date = DayMath.startOfDay(prefillDate) }
+        if let prefillPeriod { period = prefillPeriod }
+        guard let prefillSubject, subjectName.isEmpty,
+              let subject = subjects.first(where: {
+                  Palette.normalized($0.name) == Palette.normalized(prefillSubject)
+              })
+        else { return }
+        subjectName = subject.name
+        subjectShort = subject.shortName
+        teacher = subject.teacher
+        teacherShort = subject.teacherShort
+        room = subject.room
+        iconName = subject.iconName
     }
 
     private func save() {

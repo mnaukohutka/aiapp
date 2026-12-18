@@ -1,37 +1,38 @@
-# Osa 0.6.0 — jarní prázdniny podle okresu, plynulejší běh
+# Osa 0.6.1 — jemné animace, lepší průvodce, suplování z detailu
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
-## Jarní prázdniny se dopočítají samy
+## Indikátor „teď“ na hodině
 
-Nastavení → Trvalé bydliště → vyber **okres**, kde sídlí škola. Aplikace zná
-šest skupin okresů a pravidlo posunu:
+Když čas stojí uvnitř hodiny nebo události, pulzující bod se rozdělí na dvě
+menší tečky spojené strunou. Tečky kloužou po obvodu kolečka nebo oválu,
+rychlostí jedné otáčky za 14 s. Na spojnicích mezi prvky zůstává jeden
+dýchající bod.
 
-- základ je první pondělí od 1. února,
-- skupina se každý další rok posune o týden, po šesté se vrací na začátek,
-- týden = ((skupina − 1 + rok − 2027) mod 6) + 1.
+## Jemné animace
 
-Výsledek se ukáže hned v nastavení (okres, skupina, termín) a zapíše se jako
-volno se štítkem „auto“, takže se v ten týden rozvrh zruší sám.
+- Přepnutí dne prolne osu a posune ji o pár bodů.
+- Nabídka plus vyjíždí zdola a tlačítko se překlopí na křížek.
+- Přechod mezi stránkami průvodce je plynulý, tlačítka se posouvají.
+- Filtr na Plánu, odškrtnutí úkolu i změna okresu v průvodci mají krátkou animaci.
+- Vše respektuje nastavení Omezit pohyb.
 
-Příklad: Brno-město je skupina 4. V roce 2028 vyjde 6.–12. 3., v roce 2027
-22.–28. 2. Termín pro roky po 2027 je odhad z pravidla posunu, oficiálně ho
-MŠMT vyhlašuje pro každý školní rok.
+## Úvodní pozdrav
 
-## Plynulost a animace
+Pozdrav má ikonu podle denní doby (svítání, slunce, měsíc), objeví se s jemným
+přiblížením a zůstane na obrazovce 3,2 s místo 1,6 s.
 
-- Přepnutí dne na Přehledu plynule prolne osu místo skoku.
-- Osa se překresluje po 30 s místo 20 s, časová linka tím plynule dorůstá.
-- Filtr na Plánu a odškrtnutí úkolu mají krátkou animaci.
-- Přepnutí záložky cvakne hapticky.
-- Plus se při otevření nabídky plynule překlopí na křížek.
+## Průvodce nastavením
 
-## Kontrola funkčnosti
+Nový krok s výběrem okresu. Hned ukáže skupinu a termín jarních prázdnin.
+Úvodní stránka má tři řádky s tím, co aplikace umí, poslední stránka shrnuje,
+kde co najdeš.
 
-- Volno z bydliště se maže při změně okresu i při vypnutí automatiky.
-- Ručně zadané volno zůstává nedotčené.
-- Připomínky hodin, písemek a úkolů se v den volna neplánují.
-- Widgety a Apple Watch dostávají stejný seznam volna.
+## Suplování z detailu hodiny
+
+V detailu hodiny je nové tlačítko **Nastavit suplování** (u existujícího
+suplování **Upravit suplování**). Otevře formulář s předvyplněným datem,
+hodinou i předmětem.
 
 ## Známá omezení
 

@@ -141,7 +141,6 @@ struct TimelineNode: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pulse = false
 
     private var isOval: Bool { height > TimelineMetrics.ovalThreshold }
     private var invertedColor: Color { colorScheme == .dark ? .black : .white }
@@ -170,29 +169,54 @@ struct TimelineNode: View {
                 )
             }
         }
-        .overlay(alignment: .top) {
+        .overlay {
             if fill > 0.03, fill < 0.97 {
-                nowDot
-                    .offset(y: max(0, filledHeight - 4))
+                nowOrbit
             }
         }
     }
 
-    /// Světelný bod, který dýchá v místě, kde právě stojí čas.
-    private var nowDot: some View {
-        Circle()
-            .fill(.white)
-            .frame(width: 8, height: 8)
-            .shadow(color: color.opacity(0.9), radius: 6)
-            .scaleEffect(pulse ? 1.25 : 0.8)
-            .opacity(pulse ? 1 : 0.7)
-            .allowsHitTesting(false)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) {
-                    pulse = true
+    /// Dvě světelné tečky spojené strunou. Když čas stojí uvnitř hodiny,
+    /// kloužou po obvodu kolečka nebo oválu.
+    private var nowOrbit: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            let height = geo.size.height
+            let radiusX = max(3, width / 2 - 7)
+            let radiusY = max(3, height / 2 - 7)
+
+            TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: reduceMotion)) { context in
+                let seconds = context.date.timeIntervalSinceReferenceDate
+                let angle = (seconds.truncatingRemainder(dividingBy: 14) / 14) * 2 * .pi
+                let first = CGPoint(
+                    x: width / 2 + radiusX * cos(angle),
+                    y: height / 2 + radiusY * sin(angle)
+                )
+                let second = CGPoint(
+                    x: width / 2 - radiusX * cos(angle),
+                    y: height / 2 - radiusY * sin(angle)
+                )
+
+                ZStack {
+                    Path { path in
+                        path.move(to: first)
+                        path.addLine(to: second)
+                    }
+                    .stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+
+                    Circle()
+                        .fill(.white)
+                        .frame(width: 5.5, height: 5.5)
+                        .position(first)
+                    Circle()
+                        .fill(.white)
+                        .frame(width: 5.5, height: 5.5)
+                        .position(second)
                 }
+                .shadow(color: color.opacity(0.85), radius: 4)
             }
+        }
+        .allowsHitTesting(false)
     }
 
     private func icon(color: Color, opacity: Double) -> some View {

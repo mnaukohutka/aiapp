@@ -19,12 +19,14 @@ struct LessonDetailView: View {
     private enum DetailSheet: Identifiable {
         case newExam
         case newHomework
+        case substitution
         case editExam(Exam)
         case editEvent(EventItem)
 
         var id: String {
             switch self {
             case .newExam: return "new-exam"
+            case .substitution: return "substitution"
             case .newHomework: return "new-homework"
             case .editExam(let exam): return "edit-\(String(describing: exam.persistentModelID))"
             case .editEvent(let event): return "event-\(String(describing: event.persistentModelID))"
@@ -53,6 +55,9 @@ struct LessonDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
+                    if item.kind == .lesson, item.period != nil {
+                        substitutionButton
+                    }
                     if item.kind == .event {
                         eventSection
                     } else {
@@ -94,8 +99,37 @@ struct LessonDetailView: View {
                 ExamForm(exam: exam)
             case .editEvent(let event):
                 EventForm(event: event)
+            case .substitution:
+                SubstitutionForm(
+                    prefillDate: date,
+                    prefillPeriod: item.period,
+                    prefillSubject: item.colorName
+                )
             }
         }
+    }
+
+    private var substitutionButton: some View {
+        Button {
+            sheet = .substitution
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "person.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Text(matchingSubstitution == nil ? "Nastavit suplování" : "Upravit suplování")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .osaCard()
+        }
+        .buttonStyle(.plain)
     }
 
     private var header: some View {

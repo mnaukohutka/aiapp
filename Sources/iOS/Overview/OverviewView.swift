@@ -43,7 +43,7 @@ struct OverviewView: View {
             LessonDetailView(item: item, date: selectedDate)
         }
         .task {
-            try? await Task.sleep(for: .seconds(1.6))
+            try? await Task.sleep(for: .seconds(3.2))
             withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { showGreeting = false }
         }
     }
@@ -53,7 +53,12 @@ struct OverviewView: View {
     private var header: some View {
         ZStack {
             if showGreeting {
-                GreetingView(date: selectedDate, title: greetingTitle, note: greetingNote)
+                GreetingView(
+                    date: selectedDate,
+                    title: greetingTitle,
+                    note: greetingNote,
+                    tint: Color(palette: settings.accent)
+                )
                     .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .move(edge: .top))))
             } else {
                 DayStrip(
@@ -239,6 +244,10 @@ struct GreetingView: View {
     let date: Date
     var title: String? = nil
     var note: String? = nil
+    var tint: Color = .accentColor
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
 
     private var greeting: String {
         guard let title else {
@@ -252,27 +261,60 @@ struct GreetingView: View {
         return title
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(greeting)
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            HStack(spacing: 6) {
-                Text("\(DayMath.weekdayLong(DayMath.weekday(of: date))) \(DayMath.dayNumber(date))")
-                if let note {
-                    Text("·")
-                    Text(note)
-                        .foregroundStyle(Color.secondary.opacity(0.9))
-                }
-            }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
+    private var iconName: String {
+        if note != nil, title == "Volno" { return "party.popper.fill" }
+        if title?.contains("písemk") == true { return "exclamationmark.circle.fill" }
+        if title == "Dneska čistý štít" { return "sparkles" }
+        let hour = DayMath.calendar.component(.hour, from: .now)
+        switch hour {
+        case 5..<10: return "sunrise.fill"
+        case 10..<18: return "sun.max.fill"
+        default: return "moon.stars.fill"
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: iconName)
+                .font(.system(size: 23, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 48, height: 48)
+                .background(tint.opacity(0.14), in: .circle)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+                .scaleEffect(appeared ? 1 : 0.8)
+                .opacity(appeared ? 1 : 0)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(greeting)
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                HStack(spacing: 6) {
+                    Text("\(DayMath.weekdayLong(DayMath.weekday(of: date))) \(DayMath.dayNumber(date))")
+                    if let note {
+                        Text("·")
+                        Text(note)
+                            .foregroundStyle(Color.secondary.opacity(0.9))
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            }
+            .offset(y: appeared ? 0 : 6)
+            .opacity(appeared ? 1 : 0)
+
+            Spacer(minLength: 0)
+        }
         .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .padding(.top, 4)
+        .onAppear {
+            guard !reduceMotion else {
+                appeared = true
+                return
+            }
+            withAnimation(.snappy(duration: 0.5)) { appeared = true }
+        }
     }
 }
 
