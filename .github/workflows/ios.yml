@@ -14,7 +14,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     env:
-      IPA_NAME: Osa-0.5.3.ipa
+      IPA_NAME: Osa-0.5.4.ipa
 
     steps:
       - uses: actions/checkout@v4

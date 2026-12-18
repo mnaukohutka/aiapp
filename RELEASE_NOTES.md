@@ -1,44 +1,24 @@
-# Osa 0.5.3 — plus vedle záložek a diagnostika widgetů
+# Osa 0.5.4 — plus jako systémová záložka
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
 ## Spodní lišta
 
-- Tři záložky leží na jednom kusu skla, tlačítko + stojí hned vedle nich
-  na vlastním kusu skla. Stejné schéma, jaké Apple popisuje pro iOS 26:
-  záložky v jedné kapsli, poslední akce sama v kolečku.
-- Sklo kreslí systémový `glassEffect` (Liquid Glass). Vrstva skla nepřijímá
-  doteky, takže záložky i nabídka reagují.
-- Nabídka se otevírá nad lištou jako součást spodní oblasti.
+Tlačítko + je nově záložka se systémovou rolí `search`. iOS 26 ji sám
+vysází jako samostatný kus skla na konci lišty — přesně ten vzor, který
+Apple popisuje pro iOS 26: záložky na jedné kapsli, poslední akce sama
+v kolečku hned vedle.
+
+- Klepnutí na + otevře nabídku čtyř akcí, aniž by se změnila záložka.
+- Podržení na starším systému otevře rovnou předvolenou akci.
+- Na iOS 17 a 18 zůstává plovoucí skleněné tlačítko nad lištou.
 
 ## Widgety
 
-Widget nemůže číst data aplikace bez App Group. Nepodepsaná IPA ji nemá,
-proto widget běží v prázdném sandboxu. Nově to widget řekne přímo:
-
-- „Chybí App Group“ + „Widget nemá přístup k datům.“ = chybí oprávnění.
-- „Otevři Osu“ + „Rozvrh se načte po otevření aplikace.“ = oprávnění je,
-  jen se ještě neuložil snímek.
-
-Jak App Group zapnout:
-
-1. Otevři projekt Osa v Xcode.
-2. U cílů Osa i OsaWidgets jdi na Signing & Capabilities.
-3. Přidej App Groups a zapni `group.com.osa.app` u obou.
-4. Spusť aplikaci z Xcode na zařízení.
-
-V simulátoru App Group funguje i bez podpisu. Stav ověříš v aplikaci:
-Nastavení → Widgety (sdílené úložiště, čas posledních dat, tlačítko Obnovit).
-
-Dále: snímek se ukládá do sdílených UserDefaults i do souboru
-`osa-widget.json`, dekódování je tolerantní ke starším snímkům.
-
-## Z 0.5.2
-
-- Systémová lišta záložek a samostatné tlačítko +.
-- Diagnostika widgetů v Nastavení.
+Bez změny proti 0.5.3: widget pozná, jestli mu chybí App Group, nebo jen
+data, a v Nastavení → Widgety je stav sdíleného úložiště.
 
 ## Známá omezení
 
-- Bez podpisu s App Group widgety data neuvidí.
+- Widgety a Apple Watch potřebují App Group `group.com.osa.app` v podpisu.
 - Notifikace vyžadují povolení; bez podpisu aplikace po čase vyprší.
