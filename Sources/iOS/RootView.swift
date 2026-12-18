@@ -39,30 +39,29 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $selection) {
             OverviewView()
-                .toolbar(.hidden, for: .tabBar)
+                .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
                 .tag(AppTab.overview)
             PlanView()
-                .toolbar(.hidden, for: .tabBar)
+                .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
                 .tag(AppTab.plan)
             SettingsView()
-                .toolbar(.hidden, for: .tabBar)
+                .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
                 .tag(AppTab.settings)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            bottomArea
         }
         .overlay {
             if isQuickMenuOpen {
                 dimLayer
             }
         }
-        .overlay(alignment: .bottom) {
-            if isQuickMenuOpen {
-                quickMenu
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 74)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+        .overlay(alignment: .bottomTrailing) {
+            VStack(alignment: .trailing, spacing: 12) {
+                if isQuickMenuOpen {
+                    quickMenu
+                }
+                plusButton
             }
+            .padding(.trailing, 16)
+            .padding(.bottom, plusBottomPadding)
         }
         .sheet(item: $activeAction) { action in
             QuickActionSheet(kind: action)
@@ -98,55 +97,11 @@ struct RootView: View {
         }
     }
 
-    // MARK: - Spodní lišta
-
-    private var bottomArea: some View {
-        HStack(spacing: 12) {
-            tabBar
-            plusButton
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-        .padding(.bottom, 4)
-    }
-
-    private var tabBar: some View {
-        HStack(spacing: 0) {
-            ForEach(AppTab.allCases) { tab in
-                tabButton(tab)
-            }
-        }
-        .padding(6)
-        .osaGlassBackground(Capsule(style: .continuous))
-    }
-
-    private func tabButton(_ tab: AppTab) -> some View {
-        let isSelected = selection == tab
-        return Button {
-            guard selection != tab else { return }
-            Haptics.impact(.light)
-            selection = tab
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: tab.iconName)
-                    .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
-                Text(tab.title)
-                    .font(.system(size: 10, weight: .medium))
-            }
-            .foregroundStyle(isSelected ? Color(palette: settings.accent) : Color.secondary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 46)
-            .background {
-                if isSelected {
-                    Capsule(style: .continuous)
-                        .fill(Color(palette: settings.accent).opacity(0.14))
-                }
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    /// Na iOS 26 je lišta záložek plovoucí, takže tlačítko + sedí na její úrovni.
+    /// Na starším systému by se překrývalo se záložkou, proto je o kus výš.
+    private var plusBottomPadding: CGFloat {
+        if #available(iOS 26.0, *) { return 51 }
+        return 93
     }
 
     private var plusButton: some View {
@@ -154,7 +109,7 @@ struct RootView: View {
             .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(Color(palette: settings.accent))
             .rotationEffect(.degrees(isQuickMenuOpen ? 90 : 0))
-            .frame(width: 58, height: 58)
+            .frame(width: 56, height: 56)
             .contentShape(.circle)
             .osaGlassBackground(Circle())
             .onTapGesture { toggleMenu() }

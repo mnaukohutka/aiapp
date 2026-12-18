@@ -1,36 +1,48 @@
-# Osa 0.5.1 — dotažení detailů
+# Osa 0.5.2 — systémové menu a widgety
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
-## Opravy
+## Spodní menu
 
-- **Tlačítko + je součástí menu, ale oddělené.** Spodní lišta má tři záložky
-  ve skleněném pouzdře a hned vedle stojí samostatné kolečko s +. Stejný vzor,
-  jaký Apple používá pro Hledat v iOS 26.
-- **Nabídka u + funguje.** Sklo se už nekreslí přímo na tlačítka, ale jako
-  podklad, který nepřijímá doteky. Dřív skleněná vrstva polykala klepnutí,
-  takže se menu otevřelo, ale položky nereagovaly.
-- **Okna se po uložení zavřou sama.** Formulář suplování a události dřív
-  `dismiss()` vůbec nevolal. Teď zavírání jistí i samotný rám formuláře.
-- **Žádná předvybraná hodina.** Formuláře začínají na „Vybrat hodinu“ a hodinu
-  doplní až návrh z rozvrhu podle předmětu a data. Suplování už nenabízí
-  předvyplněný první předmět.
-- **Odpadlá hodina mezi hodinami.** Přepínač je hned pod výběrem hodiny,
-  ne až na konci formuláře.
-- **Zrušit suplování.** Detail suplované hodiny má tlačítko „Zrušit suplování“;
-  hodina se vrátí k původnímu rozvrhu.
-- **Události v detailu.** Klepnutí na událost v ose otevře detail s tlačítky
-  Upravit a Smazat.
-- **Denní opakování událostí.** Opakování nabízí Každý den, Každý týden
-  a každé 2, 3 nebo 4 týdny.
+- Zpět je systémová lišta záložek (`TabView`). Na iOS 26 ji systém kreslí
+  vlastním Liquid Glass efektem, takže vypadá přesně jako v ostatních
+  aplikacích.
+- Tlačítko + je samostatné skleněné kolečko na stejné úrovni jako lišta,
+  kousek stranou. Sklo je systémové (`glassEffect`), ale kreslené jako podklad,
+  takže nepolyká doteky — nabídka i záložky reagují.
 
-## Z 0.5
+## Widgety
 
-- Widgety čtou sdílený JSON snímek a obnovují se po každé změně dat.
-- Prázdný widget pozná chybějící data a poradí otevřít aplikaci.
+- Snímek se ukládá dvakrát: do sdílených `UserDefaults` a do souboru
+  `osa-widget.json` ve sdíleném kontejneru. Když jedno selže, widget zkusí
+  druhé.
+- Widget rozliší „volný den“ od „nemám data“. Prázdný den ukáže Volný den,
+  chybějící data ukážou „Otevři Osu“.
+- V Nastavení je nová sekce Widgety: stav sdíleného úložiště, čas posledních
+  dat a tlačítko Obnovit widgety.
+
+### Proč widgety pořád ukazují „Otevři Osu“
+
+Widget nemůže číst data aplikace bez App Group. Nepodepsaná IPA ji nemá, takže
+widget běží v prázdném sandboxu. V Nastavení to uvidíš jako „Sdílené úložiště:
+chybí“. Řešení je podepsat aplikaci i widget profilem, který App Group
+obsahuje:
+
+1. V Xcode otevři projekt Osa.
+2. U cílů Osa i OsaWidgets jdi na Signing & Capabilities.
+3. Přidej App Groups a zapni `group.com.osa.app` u obou.
+4. Spusť aplikaci z Xcode na zařízení.
+
+V simulátoru App Group funguje i bez podpisu.
+
+## Z 0.5.1
+
+- Žádná předvybraná hodina, odpadlá hodina mezi hodinami.
+- Zrušení suplování a mazání událostí v detailu.
+- Denní opakování událostí.
+- Formuláře se po uložení zavřou samy.
 
 ## Známá omezení
 
-- Widgety a Apple Watch potřebují app group `group.com.osa.app` v podpisovém
-  profilu. V simulátoru to funguje bez podpisu.
+- Bez podpisu s App Group widgety data neuvidí.
 - Notifikace vyžadují povolení; bez podpisu aplikace po čase vyprší.

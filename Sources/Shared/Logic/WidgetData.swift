@@ -36,28 +36,44 @@ struct WidgetData: Codable, Equatable {
     var tasks: [WidgetTask] = []
     var holidayName: String? = nil
     var generatedAt: Date = .now
+    /// Data přišla ze sdíleného snímku, ne z vlastní databáze widgetu.
+    var fromSnapshot: Bool = false
 
     var hasContent: Bool { !lessons.isEmpty || !tasks.isEmpty }
 
-    /// Žádná data vůbec — typicky když se aplikace ještě neotevřela.
-    var isEmptyDataset: Bool { lessons.isEmpty && tasks.isEmpty && holidayName == nil }
+    /// Žádná data vůbec — widget nedostal snímek a jeho databáze je prázdná.
+    var isEmptyDataset: Bool { !fromSnapshot && lessons.isEmpty && tasks.isEmpty && holidayName == nil }
 
     static let cacheKey = "osa.widget.data.v2"
+    static let fileName = "osa-widget.json"
 
     /// Přečte poslední snímek. Když chybí, zkusí databázi (např. první spuštění).
     static func load(now: Date = .now) -> WidgetData {
-        if let data = AppGroup.defaults.data(forKey: cacheKey),
-           let cached = try? JSONDecoder().decode(WidgetData.self, from: data),
-           DayMath.isSameDay(cached.generatedAt, now) {
+        if var cached = snapshot(), DayMath.isSameDay(cached.generatedAt, now) {
+            cached.fromSnapshot = true
             return cached
         }
         return make(now: now, context: ModelContext(OsaStore.makeContainer()))
+    }
+
+    /// Snímek ze sdíleného úložiště. Zkouší UserDefaults i soubor.
+    static func snapshot() -> WidgetData? {
+        if let data = AppGroup.defaults.data(forKey: cacheKey),
+           let decoded = try? JSONDecoder().decode(WidgetData.self, from: data) {
+            return decoded
+        }
+        guard let url = AppGroup.containerURL?.appending(path: fileName),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(WidgetData.self, from: data)
     }
 
     /// Uloží snímek do sdíleného úložiště, odkud ho čte widget.
     func store() {
         guard let data = try? JSONEncoder().encode(self) else { return }
         AppGroup.defaults.set(data, forKey: Self.cacheKey)
+        if let url = AppGroup.containerURL?.appending(path: Self.fileName) {
+            try? data.write(to: url, options: .atomic)
+        }
     }
 
     static func make(now: Date = .now, context: ModelContext) -> WidgetData {
@@ -144,6 +160,11 @@ import WidgetKit
 
 /// Jediné místo, které obnovuje widgety. Volá se po každé změně dat.
 enum WidgetBridge {
+    /// Sdílené úložiště funguje jen s App Group v podpisovém profilu.
+    static var isSharedStorageAvailable: Bool { AppGroup.containerURL != nil }
+
+    static func lastSnapshotDate() -> Date? { WidgetData.snapshot()?.generatedAt }
+
     static func refresh(context: ModelContext, now: Date = .now) {
         WidgetData.make(now: now, context: context).store()
         WidgetCenter.shared.reloadAllTimelines()

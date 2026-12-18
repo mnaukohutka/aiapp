@@ -10,6 +10,15 @@ struct SettingsView: View {
     @Query private var holidays: [Holiday]
 
     @State private var showResetAlert = false
+    @State private var snapshotDate: Date?
+
+    private var snapshotText: String {
+        guard let snapshotDate else { return "žádná" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "cs_CZ")
+        formatter.dateFormat = "d. M. H:mm"
+        return formatter.string(from: snapshotDate)
+    }
 
     private var version: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1"
@@ -101,6 +110,29 @@ struct SettingsView: View {
                     }
                 }
 
+                Section {
+                    LabeledContent("Sdílené úložiště") {
+                        Text(WidgetBridge.isSharedStorageAvailable ? "zapnuté" : "chybí")
+                            .foregroundStyle(WidgetBridge.isSharedStorageAvailable ? Color.green : Color.red)
+                    }
+                    LabeledContent("Poslední data", value: snapshotText)
+                    Button {
+                        WidgetBridge.refresh(context: context)
+                        snapshotDate = WidgetBridge.lastSnapshotDate()
+                        Haptics.success()
+                    } label: {
+                        Label("Obnovit widgety", systemImage: "arrow.clockwise")
+                    }
+                } header: {
+                    Text("Widgety")
+                } footer: {
+                    if WidgetBridge.isSharedStorageAvailable {
+                        Text("Widgety se obnovují po každé změně dat.")
+                    } else {
+                        Text("Widgety nemají přístup k datům. Chybí App Group — zapni ji v Xcode u aplikace i widgetu (Signing & Capabilities → App Groups → group.com.osa.app).")
+                    }
+                }
+
                 Section("Data") {
                     Button {
                         showResetAlert = true
@@ -124,6 +156,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Nastavení")
+            .onAppear { snapshotDate = WidgetBridge.lastSnapshotDate() }
             .alert("Smazat všechna data?", isPresented: $showResetAlert) {
                 Button("Smazat", role: .destructive) {
                     Seeder.resetEverything(context: context)
