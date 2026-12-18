@@ -39,13 +39,13 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $selection) {
             OverviewView()
-                .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
+                .toolbar(.hidden, for: .tabBar)
                 .tag(AppTab.overview)
             PlanView()
-                .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
+                .toolbar(.hidden, for: .tabBar)
                 .tag(AppTab.plan)
             SettingsView()
-                .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
+                .toolbar(.hidden, for: .tabBar)
                 .tag(AppTab.settings)
         }
         .overlay {
@@ -53,15 +53,15 @@ struct RootView: View {
                 dimLayer
             }
         }
-        .overlay(alignment: .bottomTrailing) {
-            VStack(alignment: .trailing, spacing: 12) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(alignment: .trailing, spacing: 10) {
                 if isQuickMenuOpen {
                     quickMenu
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                plusButton
+                bottomBar
             }
-            .padding(.trailing, 16)
-            .padding(.bottom, plusBottomPadding)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isQuickMenuOpen)
         }
         .sheet(item: $activeAction) { action in
             QuickActionSheet(kind: action)
@@ -97,16 +97,59 @@ struct RootView: View {
         }
     }
 
-    /// Na iOS 26 je lišta záložek plovoucí, takže tlačítko + sedí na její úrovni.
-    /// Na starším systému by se překrývalo se záložkou, proto je o kus výš.
-    private var plusBottomPadding: CGFloat {
-        if #available(iOS 26.0, *) { return 51 }
-        return 93
+    // MARK: - Spodní lišta
+
+    /// Tři záložky na jednom kusu skla, tlačítko + na vlastním kusu hned vedle.
+    private var bottomBar: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 0) {
+                ForEach(AppTab.allCases) { tab in
+                    tabButton(tab)
+                }
+            }
+            .padding(5)
+            .osaGlassBackground(Capsule(style: .continuous))
+
+            plusButton
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 4)
+    }
+
+    private func tabButton(_ tab: AppTab) -> some View {
+        let isSelected = selection == tab
+        let accent = Color(palette: settings.accent)
+
+        return Button {
+            guard selection != tab else { return }
+            Haptics.impact(.light)
+            selection = tab
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: tab.iconName)
+                    .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
+                Text(tab.title)
+                    .font(.system(size: 10, weight: .medium))
+            }
+            .foregroundStyle(isSelected ? accent : Color.secondary)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background {
+                if isSelected {
+                    Capsule(style: .continuous)
+                        .fill(accent.opacity(0.14))
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var plusButton: some View {
         Image(systemName: isQuickMenuOpen ? "xmark" : "plus")
-            .font(.system(size: 20, weight: .semibold))
+            .font(.system(size: 21, weight: .semibold))
             .foregroundStyle(Color(palette: settings.accent))
             .rotationEffect(.degrees(isQuickMenuOpen ? 90 : 0))
             .frame(width: 56, height: 56)
@@ -154,6 +197,7 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.horizontal, 16)
     }
 
     // MARK: - Akce

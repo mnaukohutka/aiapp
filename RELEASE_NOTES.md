@@ -1,46 +1,42 @@
-# Osa 0.5.2 — systémové menu a widgety
+# Osa 0.5.3 — plus vedle záložek a diagnostika widgetů
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
-## Spodní menu
+## Spodní lišta
 
-- Zpět je systémová lišta záložek (`TabView`). Na iOS 26 ji systém kreslí
-  vlastním Liquid Glass efektem, takže vypadá přesně jako v ostatních
-  aplikacích.
-- Tlačítko + je samostatné skleněné kolečko na stejné úrovni jako lišta,
-  kousek stranou. Sklo je systémové (`glassEffect`), ale kreslené jako podklad,
-  takže nepolyká doteky — nabídka i záložky reagují.
+- Tři záložky leží na jednom kusu skla, tlačítko + stojí hned vedle nich
+  na vlastním kusu skla. Stejné schéma, jaké Apple popisuje pro iOS 26:
+  záložky v jedné kapsli, poslední akce sama v kolečku.
+- Sklo kreslí systémový `glassEffect` (Liquid Glass). Vrstva skla nepřijímá
+  doteky, takže záložky i nabídka reagují.
+- Nabídka se otevírá nad lištou jako součást spodní oblasti.
 
 ## Widgety
 
-- Snímek se ukládá dvakrát: do sdílených `UserDefaults` a do souboru
-  `osa-widget.json` ve sdíleném kontejneru. Když jedno selže, widget zkusí
-  druhé.
-- Widget rozliší „volný den“ od „nemám data“. Prázdný den ukáže Volný den,
-  chybějící data ukážou „Otevři Osu“.
-- V Nastavení je nová sekce Widgety: stav sdíleného úložiště, čas posledních
-  dat a tlačítko Obnovit widgety.
+Widget nemůže číst data aplikace bez App Group. Nepodepsaná IPA ji nemá,
+proto widget běží v prázdném sandboxu. Nově to widget řekne přímo:
 
-### Proč widgety pořád ukazují „Otevři Osu“
+- „Chybí App Group“ + „Widget nemá přístup k datům.“ = chybí oprávnění.
+- „Otevři Osu“ + „Rozvrh se načte po otevření aplikace.“ = oprávnění je,
+  jen se ještě neuložil snímek.
 
-Widget nemůže číst data aplikace bez App Group. Nepodepsaná IPA ji nemá, takže
-widget běží v prázdném sandboxu. V Nastavení to uvidíš jako „Sdílené úložiště:
-chybí“. Řešení je podepsat aplikaci i widget profilem, který App Group
-obsahuje:
+Jak App Group zapnout:
 
-1. V Xcode otevři projekt Osa.
+1. Otevři projekt Osa v Xcode.
 2. U cílů Osa i OsaWidgets jdi na Signing & Capabilities.
 3. Přidej App Groups a zapni `group.com.osa.app` u obou.
 4. Spusť aplikaci z Xcode na zařízení.
 
-V simulátoru App Group funguje i bez podpisu.
+V simulátoru App Group funguje i bez podpisu. Stav ověříš v aplikaci:
+Nastavení → Widgety (sdílené úložiště, čas posledních dat, tlačítko Obnovit).
 
-## Z 0.5.1
+Dále: snímek se ukládá do sdílených UserDefaults i do souboru
+`osa-widget.json`, dekódování je tolerantní ke starším snímkům.
 
-- Žádná předvybraná hodina, odpadlá hodina mezi hodinami.
-- Zrušení suplování a mazání událostí v detailu.
-- Denní opakování událostí.
-- Formuláře se po uložení zavřou samy.
+## Z 0.5.2
+
+- Systémová lišta záložek a samostatné tlačítko +.
+- Diagnostika widgetů v Nastavení.
 
 ## Známá omezení
 

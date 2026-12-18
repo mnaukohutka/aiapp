@@ -29,7 +29,7 @@ struct OverviewView: View {
                     }
                     .frame(maxWidth: 860)
                     .frame(maxWidth: .infinity)
-                    .padding(.bottom, 110)
+                    .padding(.bottom, 28)
                 }
                 .scrollIndicators(.hidden)
             }

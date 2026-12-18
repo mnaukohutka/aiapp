@@ -47,6 +47,32 @@ struct WidgetData: Codable, Equatable {
     static let cacheKey = "osa.widget.data.v2"
     static let fileName = "osa-widget.json"
 
+    /// Sdílené úložiště existuje jen s App Group v podpisovém profilu.
+    static var hasSharedStorage: Bool { AppGroup.containerURL != nil }
+
+    init(
+        lessons: [WidgetLesson] = [],
+        tasks: [WidgetTask] = [],
+        holidayName: String? = nil,
+        generatedAt: Date = .now,
+        fromSnapshot: Bool = false
+    ) {
+        self.lessons = lessons
+        self.tasks = tasks
+        self.holidayName = holidayName
+        self.generatedAt = generatedAt
+        self.fromSnapshot = fromSnapshot
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        lessons = try container.decodeIfPresent([WidgetLesson].self, forKey: .lessons) ?? []
+        tasks = try container.decodeIfPresent([WidgetTask].self, forKey: .tasks) ?? []
+        holidayName = try container.decodeIfPresent(String.self, forKey: .holidayName)
+        generatedAt = try container.decodeIfPresent(Date.self, forKey: .generatedAt) ?? .distantPast
+        fromSnapshot = try container.decodeIfPresent(Bool.self, forKey: .fromSnapshot) ?? false
+    }
+
     /// Přečte poslední snímek. Když chybí, zkusí databázi (např. první spuštění).
     static func load(now: Date = .now) -> WidgetData {
         if var cached = snapshot(), DayMath.isSameDay(cached.generatedAt, now) {

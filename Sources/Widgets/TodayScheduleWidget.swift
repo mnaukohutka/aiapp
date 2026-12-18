@@ -144,7 +144,7 @@ struct TodayScheduleWidgetView: View {
             if lessons.isEmpty {
                 Spacer()
                 if entry.data.isEmptyDataset {
-                    hint
+                    WidgetEmptyHint(compact: true)
                 } else {
                     Text(entry.data.holidayName ?? "Volný den")
                         .font(.subheadline.weight(.semibold))
@@ -168,7 +168,7 @@ struct TodayScheduleWidgetView: View {
             if lessons.isEmpty {
                 Spacer()
                 if entry.data.isEmptyDataset {
-                    hint
+                    WidgetEmptyHint(compact: true)
                 } else {
                     Text(entry.data.holidayName ?? "Volný den")
                         .font(.headline)
@@ -192,7 +192,7 @@ struct TodayScheduleWidgetView: View {
             if lessons.isEmpty {
                 Spacer()
                 if entry.data.isEmptyDataset {
-                    hint
+                    WidgetEmptyHint(compact: false)
                 } else {
                     Text(entry.data.holidayName ?? "Volný den")
                         .font(.title3.weight(.semibold))
@@ -213,21 +213,6 @@ struct TodayScheduleWidgetView: View {
                 }
                 Spacer(minLength: 0)
             }
-        }
-    }
-
-    /// Prázdný widget nemá vypadat jako volný den — poradí, co udělat.
-    private var hint: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Image(systemName: "calendar.badge.plus")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text("Otevři Osu")
-                .font(.subheadline.weight(.semibold))
-            Text("Rozvrh se načte po otevření aplikace.")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

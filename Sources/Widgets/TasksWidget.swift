@@ -144,12 +144,7 @@ struct TasksWidgetView: View {
             if tasks.isEmpty {
                 Spacer()
                 if entry.data.isEmptyDataset {
-                    Text("Otevři Osu")
-                        .font(.subheadline.weight(.semibold))
-                    Text("Písemky a úkoly se načtou po otevření aplikace.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    WidgetEmptyHint(compact: true)
                 } else {
                     Text("Nic naplánováno")
                         .font(.subheadline.weight(.semibold))
@@ -173,11 +168,7 @@ struct TasksWidgetView: View {
             if tasks.isEmpty {
                 Spacer()
                 if entry.data.isEmptyDataset {
-                    Text("Otevři Osu")
-                        .font(.title3.weight(.semibold))
-                    Text("Písemky a úkoly se načtou po otevření aplikace.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    WidgetEmptyHint(compact: false)
                 } else {
                     Text("Nic naplánováno")
                         .font(.title3.weight(.semibold))
