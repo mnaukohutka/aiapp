@@ -1,26 +1,32 @@
-# Osa 0.5.8 — systémová lišta, systémové menu, prázdniny
+# Osa 0.5.9 — plus v liště, odpadlá hodina, knihovna ikon
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
-## Lišta a plus
+## Plus je zase v liště
 
-- Dolní lišta je zase systémová. Kreslí ji iOS, včetně skla a animací.
-- Plus je skleněné kolečko u pravého okraje lišty.
-- Klepnutí na plus otevře **systémové menu** (`Menu`), ne spodní seznam akcí.
-  Menu má ikony, otevírá se u tlačítka a vypadá jako zbytek systému.
+Plus je systémová záložka se search rolí, takže stojí v liště vedle ostatních
+záložek a iOS ho kreslí sám. Klepnutí otevře nabídku čtyř akcí.
 
-## Prázdniny podle bydliště
+Nabídka se teď kreslí nad vším ostatním a zavírací plocha je pod tlačítky,
+takže klepnutí na akci nemůže zmizet. V 0.5.6 se nabídka vůbec nevykreslila,
+proto plus „nic nedělalo“.
 
-Nastavení → Trvalé bydliště → vyber kraj. Aplikace pak sama dopočítá volno:
+## Odpadlá hodina
 
-- letní, vánoční, podzimní, pololetní a velikonoční prázdniny,
-- státní svátky (1. 1., 1. 5., 8. 5., 5. 7., 6. 7., 28. 9., 28. 10., 17. 11., 24.–26. 12.).
+Když zapneš „Odpadlá hodina“, formulář už nechce předmět ani učitele.
+Hodina se jen škrtne a předmět se vezme z rozvrhu.
 
-V tyto dny se rozvrh sám zruší, na ose zůstanou jen vlastní události a nepřijdou
-ani připomínky hodin. V seznamu volna mají dopočítané položky štítek „auto“.
-Ručně zadané volno se nemění.
+## Knihovna ikon
 
-Jarní prázdniny se v každém kraji liší, proto je zadej ručně v Prázdniny a volno.
+U každého výběru ikony je nové tlačítko **Další**. Otevře celou knihovnu
+systémových ikon:
+
+- nahoře **Doporučené** podle názvu předmětu nebo události (třeba „fyzika“
+  nabídne atom, blesk a magnet),
+- hledání podle anglického názvu ikony i českého slova (matematika, dějepis,
+  tělocvik, oběd…),
+- skupiny Škola, Matematika a věda, Příroda, Zeměpis a dějepis, Jazyky,
+  Informatika, Umění a hudba, Sport, Lidé, Běžný den, Symboly.
 
 ## Známá omezení
 

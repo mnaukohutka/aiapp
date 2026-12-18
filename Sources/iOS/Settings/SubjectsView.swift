@@ -107,7 +107,7 @@ struct SubjectEditor: View {
                     TextField("Učebna", text: $room)
                 }
                 Section("Ikona") {
-                    IconPickerGrid(selection: $iconName, icons: IconCatalog.subjects)
+                    IconPickerGrid(selection: $iconName, icons: IconCatalog.subjects, suggestionText: name)
                 }
             }
             .navigationTitle("Předmět")
@@ -147,6 +147,9 @@ struct SubjectEditor: View {
 struct IconPickerGrid: View {
     @Binding var selection: String
     let icons: [String]
+    var suggestionText: String = ""
+
+    @State private var showsLibrary = false
 
     private let columns = [GridItem(.adaptive(minimum: 48), spacing: 10)]
 
@@ -167,7 +170,26 @@ struct IconPickerGrid: View {
                 }
                 .buttonStyle(.plain)
             }
+
+            Button {
+                showsLibrary = true
+            } label: {
+                VStack(spacing: 1) {
+                    Image(systemName: "ellipsis.circle.fill")
+                        .font(.system(size: 17, weight: .medium))
+                    Text("Další")
+                        .font(.system(size: 9, weight: .medium))
+                }
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
+                .background(Color.osaFill, in: .rect(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Další ikony")
         }
         .padding(.vertical, 4)
+        .sheet(isPresented: $showsLibrary) {
+            IconLibraryView(selection: $selection, suggestionText: suggestionText)
+        }
     }
 }

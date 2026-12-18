@@ -117,7 +117,7 @@ struct EventForm: View {
             }
 
             Section("Ikona") {
-                IconPickerGrid(selection: $iconName, icons: IconCatalog.events)
+                IconPickerGrid(selection: $iconName, icons: IconCatalog.events, suggestionText: name)
             }
 
             Section("Poznámka") {

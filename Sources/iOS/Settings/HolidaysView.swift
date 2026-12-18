@@ -119,7 +119,7 @@ struct HolidayEditor: View {
                 }
 
                 Section("Ikona") {
-                    IconPickerGrid(selection: $iconName, icons: icons)
+                    IconPickerGrid(selection: $iconName, icons: icons, suggestionText: name)
                 }
 
                 Section {

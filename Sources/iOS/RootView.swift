@@ -6,14 +6,19 @@ enum AppTab: String, CaseIterable, Identifiable {
     case overview
     case plan
     case settings
+    /// Není záložka. Systém ji na iOS 26 kreslí jako samostatné tlačítko vedle lišty.
+    case add
 
     var id: String { rawValue }
+
+    static var allCases: [AppTab] { [.overview, .plan, .settings] }
 
     var title: String {
         switch self {
         case .overview: return "Přehled"
         case .plan: return "Plán"
         case .settings: return "Nastavení"
+        case .add: return "Přidat"
         }
     }
 
@@ -22,6 +27,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .overview: return "calendar.day.timeline.left"
         case .plan: return "checklist"
         case .settings: return "gearshape"
+        case .add: return "plus"
         }
     }
 }
@@ -33,12 +39,33 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var selection: AppTab = .overview
+    @State private var isMenuOpen = false
     @State private var activeAction: QuickActionKind?
 
     private var isCompact: Bool { sizeClass != .regular }
 
+    /// Na iPhonu s iOS 26 stojí plus přímo v liště jako systémová záložka se search rolí.
+    private var usesSearchTab: Bool {
+        if #available(iOS 26.0, *) {
+            return isCompact
+        }
+        return false
+    }
+
     var body: some View {
-        content
+        tabs
+            .overlay(alignment: .bottomTrailing) {
+                if !usesSearchTab {
+                    plusButton
+                        .padding(.trailing, isCompact ? 18 : 24)
+                        .padding(.bottom, isCompact ? 20 : 24)
+                }
+            }
+            .overlay {
+                if isMenuOpen {
+                    menuLayer
+                }
+            }
             .sheet(item: $activeAction) { action in
                 QuickActionSheet(kind: action)
             }
@@ -85,60 +112,127 @@ struct RootView: View {
             }
     }
 
-    // MARK: - Obsah
+    // MARK: - Záložky
 
-    private var content: some View {
-        tabs
-            .overlay(alignment: .bottomTrailing) {
-                plusButton
-                    .padding(.trailing, isCompact ? 18 : 24)
-                    .padding(.bottom, isCompact ? 20 : 24)
-            }
-    }
-
+    @ViewBuilder
     private var tabs: some View {
-        TabView(selection: $selection) {
-            OverviewView()
-                .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
-                .tag(AppTab.overview)
-            PlanView()
-                .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
-                .tag(AppTab.plan)
-            SettingsView()
-                .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
-                .tag(AppTab.settings)
+        if #available(iOS 26.0, *), isCompact {
+            TabView(selection: $selection) {
+                Tab("Přehled", systemImage: AppTab.overview.iconName, value: AppTab.overview) {
+                    OverviewView()
+                }
+                Tab("Plán", systemImage: AppTab.plan.iconName, value: AppTab.plan) {
+                    PlanView()
+                }
+                Tab("Nastavení", systemImage: AppTab.settings.iconName, value: AppTab.settings) {
+                    SettingsView()
+                }
+                Tab(value: AppTab.add, role: .search) {
+                    Color.clear
+                } label: {
+                    Label("Přidat", systemImage: "plus")
+                }
+            }
+            .onChange(of: selection) { previous, current in
+                guard current == .add else { return }
+                selection = previous == .add ? .overview : previous
+                openMenu()
+            }
+        } else {
+            TabView(selection: $selection) {
+                OverviewView()
+                    .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
+                    .tag(AppTab.overview)
+                PlanView()
+                    .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
+                    .tag(AppTab.plan)
+                SettingsView()
+                    .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
+                    .tag(AppTab.settings)
+            }
         }
     }
 
-    // MARK: - Plus
+    // MARK: - Plus a nabídka
 
     private var plusButton: some View {
-        Menu {
-            ForEach(QuickActionKind.allCases) { action in
-                Button {
-                    open(action)
-                } label: {
-                    Label(action.title, systemImage: action.iconName)
-                }
-            }
+        Button {
+            openMenu()
         } label: {
-            Image(systemName: "plus")
+            Image(systemName: isMenuOpen ? "xmark" : "plus")
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(Color(palette: settings.accent))
                 .frame(width: 56, height: 56)
                 .contentShape(.circle)
                 .osaGlassBackground(Circle())
         }
-        .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel("Přidat")
     }
 
+    /// Zavírací plocha je pod nabídkou, takže tlačítka nabídky dostanou klepnutí.
+    private var menuLayer: some View {
+        ZStack(alignment: .bottomTrailing) {
+            Color.black.opacity(0.001)
+                .ignoresSafeArea()
+                .onTapGesture { closeMenu() }
+                .accessibilityHidden(true)
+
+            quickMenu
+                .padding(.trailing, 18)
+                .padding(.bottom, isCompact ? 96 : 96)
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+        }
+    }
+
+    private var quickMenu: some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            ForEach(QuickActionKind.allCases) { action in
+                Button {
+                    open(action)
+                } label: {
+                    HStack(spacing: 10) {
+                        Text(action.title)
+                            .font(.subheadline.weight(.semibold))
+                        Image(systemName: action.iconName)
+                            .font(.system(size: 15, weight: .semibold))
+                    }
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(.regularMaterial, in: Capsule(style: .continuous))
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .strokeBorder(Color.primary.opacity(0.08))
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     // MARK: - Akce
+
+    private func openMenu() {
+        Haptics.impact(.light)
+        withAnimation(.snappy(duration: 0.2)) {
+            isMenuOpen = true
+        }
+    }
+
+    private func closeMenu() {
+        withAnimation(.snappy(duration: 0.18)) {
+            isMenuOpen = false
+        }
+    }
 
     private func open(_ action: QuickActionKind) {
         Haptics.impact(.light)
-        // Menu se nejdřív zavře, formulář otevíráme až v dalším cyklu.
+        withAnimation(.snappy(duration: 0.18)) {
+            isMenuOpen = false
+        }
+        // Nabídka se nejdřív zavře, formulář otevíráme až v dalším cyklu.
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(40))
             activeAction = action

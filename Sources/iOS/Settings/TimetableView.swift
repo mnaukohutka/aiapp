@@ -188,7 +188,7 @@ struct LessonEditor: View {
                 }
 
                 Section("Ikona") {
-                    IconPickerGrid(selection: $iconName, icons: IconCatalog.subjects)
+                    IconPickerGrid(selection: $iconName, icons: IconCatalog.subjects, suggestionText: subjectName)
                 }
             }
             .navigationTitle(entry == nil ? "Nová hodina" : "Upravit hodinu")

@@ -20,7 +20,8 @@ struct SubstitutionForm: View {
     @State private var isCancelled = false
 
     private var canSave: Bool {
-        !subjectName.trimmingCharacters(in: .whitespaces).isEmpty && period != nil
+        guard period != nil else { return false }
+        return isCancelled || !subjectName.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     private var scheduledLesson: TimetableEntry? {
@@ -52,27 +53,35 @@ struct SubstitutionForm: View {
                 }
             }
 
-            Section {
-                SubjectField(
-                    subjectName: $subjectName,
-                    subjectShort: $subjectShort,
-                    subjects: subjects,
-                    allowsNewSubject: false
-                ) { subject in
-                    teacher = subject.teacher
-                    teacherShort = subject.teacherShort
-                    room = subject.room
-                    iconName = subject.iconName
+            if isCancelled {
+                Section {
+                    Text("Hodina se jen škrtne. Předmět se vezme z rozvrhu.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
-            } footer: {
-                Text("Předmět, ikonu ani zkratku měnit nelze. Vyber je ze seznamu v Nastavení.")
-            }
+            } else {
+                Section {
+                    SubjectField(
+                        subjectName: $subjectName,
+                        subjectShort: $subjectShort,
+                        subjects: subjects,
+                        allowsNewSubject: false
+                    ) { subject in
+                        teacher = subject.teacher
+                        teacherShort = subject.teacherShort
+                        room = subject.room
+                        iconName = subject.iconName
+                    }
+                } footer: {
+                    Text("Předmět, ikonu ani zkratku měnit nelze. Vyber je ze seznamu v Nastavení.")
+                }
 
-            Section("Učitel a místo") {
-                TextField("Učitel", text: $teacher)
-                TextField("Zkratka učitele", text: $teacherShort)
-                    .textInputAutocapitalization(.characters)
-                TextField("Místnost", text: $room)
+                Section("Učitel a místo") {
+                    TextField("Učitel", text: $teacher)
+                    TextField("Zkratka učitele", text: $teacherShort)
+                        .textInputAutocapitalization(.characters)
+                    TextField("Místnost", text: $room)
+                }
             }
 
         }
@@ -80,7 +89,13 @@ struct SubstitutionForm: View {
 
     private func save() {
         guard let period else { return }
-        let name = subjectName.trimmingCharacters(in: .whitespaces)
+        let typed = subjectName.trimmingCharacters(in: .whitespaces)
+        let name = typed.isEmpty
+            ? (scheduledLesson?.subjectName ?? "Odpadlá hodina")
+            : typed
+        let icon = typed.isEmpty
+            ? (scheduledLesson?.iconName ?? "minus.circle.fill")
+            : iconName
         let day = DayMath.startOfDay(date)
         let existing = substitutions.first {
             DayMath.isSameDay($0.date, day) && $0.period == period
@@ -92,7 +107,7 @@ struct SubstitutionForm: View {
             existing.teacher = teacher
             existing.teacherShort = teacherShort
             existing.room = room
-            existing.iconName = iconName
+            existing.iconName = icon
             existing.isCancelled = isCancelled
         } else {
             context.insert(
@@ -104,7 +119,7 @@ struct SubstitutionForm: View {
                     teacher: teacher,
                     teacherShort: teacherShort,
                     room: room,
-                    iconName: iconName,
+                    iconName: icon,
                     isCancelled: isCancelled
                 )
             )
