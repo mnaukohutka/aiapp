@@ -6,14 +6,19 @@ enum AppTab: String, CaseIterable, Identifiable {
     case overview
     case plan
     case settings
+    /// Není záložka. Na iOS 26 ji systém kreslí jako samostatné tlačítko vedle lišty.
+    case add
 
     var id: String { rawValue }
+
+    static var allCases: [AppTab] { [.overview, .plan, .settings] }
 
     var title: String {
         switch self {
         case .overview: return "Přehled"
         case .plan: return "Plán"
         case .settings: return "Nastavení"
+        case .add: return "Přidat"
         }
     }
 
@@ -22,6 +27,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .overview: return "calendar.day.timeline.left"
         case .plan: return "checklist"
         case .settings: return "gearshape"
+        case .add: return "plus"
         }
     }
 }
@@ -37,19 +43,36 @@ struct RootView: View {
     @State private var isQuickMenuOpen = false
     @State private var activeAction: QuickActionKind?
 
-    private var isCompact: Bool { sizeClass != .regular }
+    /// Na iPhonu s iOS 26 kreslí plus systémová záložka se search rolí.
+    private var usesSearchTab: Bool {
+        if #available(iOS 26.0, *) {
+            return sizeClass != .regular
+        }
+        return false
+    }
+
+    private var floatingPlusBottom: CGFloat {
+        sizeClass == .regular ? 24 : 93
+    }
 
     var body: some View {
-        content
+        tabs
             .overlay {
                 if isQuickMenuOpen {
                     dimLayer
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if !isCompact {
-                    menuStack
-                        .padding(24)
+                if !usesSearchTab {
+                    VStack(alignment: .trailing, spacing: 10) {
+                        if isQuickMenuOpen {
+                            quickMenu
+                        }
+                        plusButton
+                    }
+                    .padding(.trailing, 16)
+                    .padding(.bottom, floatingPlusBottom)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isQuickMenuOpen)
                 }
             }
             .overlay {
@@ -65,7 +88,7 @@ struct RootView: View {
                 case "settings": selection = .settings
                 case "new":
                     let kind = url.pathComponents.dropFirst().first.flatMap(QuickActionKind.init(rawValue:))
-                    activeAction = kind ?? settings.longPressAction
+                    activeAction = kind ?? .homework
                 default: selection = .overview
                 }
             }
@@ -89,100 +112,48 @@ struct RootView: View {
             }
     }
 
-    // MARK: - Obsah
+    // MARK: - Záložky
 
     @ViewBuilder
-    private var content: some View {
-        if isCompact {
-            tabs
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    VStack(alignment: .trailing, spacing: 10) {
-                        if isQuickMenuOpen {
-                            quickMenu
-                                .padding(.horizontal, 16)
-                        }
-                        bottomBar
-                    }
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isQuickMenuOpen)
-                }
-        } else {
-            tabs
-        }
-    }
-
     private var tabs: some View {
-        TabView(selection: $selection) {
-            OverviewView()
-                .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
-                .tag(AppTab.overview)
-            PlanView()
-                .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
-                .tag(AppTab.plan)
-            SettingsView()
-                .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
-                .tag(AppTab.settings)
-        }
-    }
-
-    // MARK: - Spodní lišta
-
-    /// Záložky na jednom kusu skla, plus na vlastním kusu hned vedle.
-    private var bottomBar: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 0) {
-                ForEach(AppTab.allCases) { tab in
-                    tabButton(tab)
+        if #available(iOS 26.0, *), sizeClass != .regular {
+            TabView(selection: $selection) {
+                Tab("Přehled", systemImage: AppTab.overview.iconName, value: AppTab.overview) {
+                    OverviewView()
+                }
+                Tab("Plán", systemImage: AppTab.plan.iconName, value: AppTab.plan) {
+                    PlanView()
+                }
+                Tab("Nastavení", systemImage: AppTab.settings.iconName, value: AppTab.settings) {
+                    SettingsView()
+                }
+                Tab(value: AppTab.add, role: .search) {
+                    Color.clear
+                } label: {
+                    Label("Přidat", systemImage: "plus")
                 }
             }
-            .padding(5)
-            .osaGlassBackground(Capsule(style: .continuous))
-
-            plusButton
+            .onChange(of: selection) { previous, current in
+                guard current == .add else { return }
+                selection = previous == .add ? .overview : previous
+                openMenu()
+            }
+        } else {
+            TabView(selection: $selection) {
+                OverviewView()
+                    .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
+                    .tag(AppTab.overview)
+                PlanView()
+                    .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
+                    .tag(AppTab.plan)
+                SettingsView()
+                    .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
+                    .tag(AppTab.settings)
+            }
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 4)
     }
 
-    private func tabButton(_ tab: AppTab) -> some View {
-        let isSelected = selection == tab
-        let accent = Color(palette: settings.accent)
-
-        return Button {
-            guard selection != tab else { return }
-            Haptics.impact(.light)
-            selection = tab
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: tab.iconName)
-                    .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
-                Text(tab.title)
-                    .font(.system(size: 10, weight: .medium))
-            }
-            .foregroundStyle(isSelected ? accent : Color.secondary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 46)
-            .background {
-                if isSelected {
-                    Capsule(style: .continuous)
-                        .fill(accent.opacity(0.14))
-                }
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private var menuStack: some View {
-        VStack(alignment: .trailing, spacing: 10) {
-            if isQuickMenuOpen {
-                quickMenu
-            }
-            plusButton
-        }
-        .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isQuickMenuOpen)
-    }
+    // MARK: - Plovoucí plus
 
     private var plusButton: some View {
         Image(systemName: isQuickMenuOpen ? "xmark" : "plus")
@@ -193,18 +164,10 @@ struct RootView: View {
             .contentShape(.circle)
             .osaGlassBackground(Circle())
             .onTapGesture { toggleMenu() }
-            .onLongPressGesture(minimumDuration: 0.4) {
-                Haptics.impact(.medium)
-                isQuickMenuOpen = false
-                activeAction = settings.longPressAction
-            }
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel("Přidat")
-            .accessibilityHint("Klepnutím otevřeš nabídku, podržením rovnou \(settings.longPressAction.title.lowercased()).")
             .accessibilityAction { toggleMenu() }
     }
-
-    // MARK: - Nabídka
 
     private var dimLayer: some View {
         Color.black.opacity(0.12)
@@ -244,6 +207,13 @@ struct RootView: View {
         Haptics.impact(.light)
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
             isQuickMenuOpen.toggle()
+        }
+    }
+
+    private func openMenu() {
+        Haptics.impact(.light)
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+            isQuickMenuOpen = true
         }
     }
 

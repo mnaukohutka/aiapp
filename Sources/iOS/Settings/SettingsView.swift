@@ -49,15 +49,6 @@ struct SettingsView: View {
                         }
                     }
 
-                    NavigationLink {
-                        LongPressActionView()
-                    } label: {
-                        LabeledContent {
-                            Text(settings.longPressAction.title)
-                        } label: {
-                            Label("Podržení tlačítka +", systemImage: "hand.tap")
-                        }
-                    }
                 }
 
                 Section("Rozvrh") {
@@ -200,35 +191,5 @@ struct AccentPickerView: View {
         }
         .background(Color.osaBackground)
         .navigationTitle("Akcentová barva")
-    }
-}
-
-struct LongPressActionView: View {
-    @Environment(SettingsStore.self) private var settings
-
-    var body: some View {
-        List {
-            Section {
-                ForEach(QuickActionKind.allCases) { action in
-                    Button {
-                        settings.setLongPressAction(action)
-                        Haptics.impact(.light)
-                    } label: {
-                        HStack {
-                            Label(action.title, systemImage: action.iconName)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            if settings.longPressAction == action {
-                                Image(systemName: "checkmark")
-                                    .foregroundStyle(Color.accentColor)
-                            }
-                        }
-                    }
-                }
-            } footer: {
-                Text("Dlouhé podržení tlačítka + rovnou otevře zvolenou akci.")
-            }
-        }
-        .navigationTitle("Podržení +")
     }
 }
