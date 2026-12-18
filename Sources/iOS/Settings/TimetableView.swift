@@ -223,8 +223,9 @@ struct LessonEditor: View {
         }
         weekday = entry.weekday
         period = entry.period
-        repeatWeeks = entry.repeatWeeks
-        customWeeks = entry.repeatWeeks
+        let weeks = max(1, entry.repeatWeeks)
+        repeatWeeks = Defaults.repeatOptions.contains { $0.weeks == weeks } ? weeks : Defaults.customRepeatTag
+        customWeeks = weeks
         subjectName = entry.subjectName
         subjectShort = entry.subjectShort
         teacher = entry.teacher

@@ -31,7 +31,6 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var selection: AppTab = .overview
     @State private var isMenuOpen = false
