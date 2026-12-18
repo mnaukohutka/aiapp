@@ -338,7 +338,12 @@ struct LessonDetailView: View {
                                 task.isDone.toggle()
                                 try? context.save()
                             }
-                            if willBeDone { Haptics.success() } else { Haptics.impact(.light) }
+                            if willBeDone {
+                                Haptics.success()
+                                ConfettiCenter.shared.burst()
+                            } else {
+                                Haptics.impact(.light)
+                            }
                         } label: {
                             Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
                                 .font(.title3)
