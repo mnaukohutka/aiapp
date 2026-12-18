@@ -1,4 +1,4 @@
-# Osa 0.6.2 — nová ikona, přeskládání osy, dvouhodinovky
+# Osa 0.6.1.1 — nová ikona, přeskládání osy, dvouhodinovky
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
