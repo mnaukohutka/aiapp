@@ -26,13 +26,10 @@ struct OverviewView: View {
                         TimelineView(.periodic(from: .now, by: 30)) { context in
                             timeline(now: context.date)
                         }
-                        .id(selectedDate)
-                        .transition(.opacity.combined(with: .offset(y: 6)))
                     }
                     .frame(maxWidth: 860)
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, 28)
-                    .animation(.snappy(duration: 0.28), value: selectedDate)
                 }
                 .scrollIndicators(.hidden)
             }

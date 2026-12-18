@@ -40,6 +40,7 @@ struct RootView: View {
 
     @State private var selection: AppTab = .overview
     @State private var isMenuOpen = false
+    @State private var menuRevealed = false
     @State private var activeAction: QuickActionKind?
 
     private var isCompact: Bool { sizeClass != .regular }
@@ -182,14 +183,16 @@ struct RootView: View {
 
             quickMenu
                 .padding(.trailing, 18)
-                .padding(.bottom, isCompact ? 96 : 96)
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                .padding(.bottom, 96)
+                .transition(
+                    .opacity.combined(with: .offset(y: 140)).combined(with: .scale(scale: 0.94, anchor: .bottomTrailing))
+                )
         }
     }
 
     private var quickMenu: some View {
         VStack(alignment: .trailing, spacing: 8) {
-            ForEach(QuickActionKind.allCases) { action in
+            ForEach(Array(QuickActionKind.allCases.enumerated()), id: \.element) { index, action in
                 Button {
                     open(action)
                 } label: {
@@ -210,8 +213,16 @@ struct RootView: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .opacity(menuRevealed ? 1 : 0)
+                .offset(y: menuRevealed ? 0 : 22)
+                .animation(
+                    .snappy(duration: 0.3).delay(Double(index) * 0.045),
+                    value: menuRevealed
+                )
             }
         }
+        .onAppear { menuRevealed = true }
+        .onDisappear { menuRevealed = false }
     }
 
     // MARK: - Akce

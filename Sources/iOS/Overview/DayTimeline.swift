@@ -13,35 +13,65 @@ struct DayTimeline: View {
     var onSelect: ((DayItem) -> Void)? = nil
 
     var body: some View {
-        let layout = TimelineLayout(slots: items.map(\.slot))
-        let fills = progress(for: layout)
+        let shown = Self.merged(items)
+        let layout = TimelineLayout(slots: shown.map(\.slot))
+        let fills = progress(for: layout, items: shown)
 
         VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                TimelineRow(
-                    item: item,
-                    height: layout.nodeHeights[index],
-                    fill: fills.nodeFill[index],
-                    action: onSelect.map { handler in { handler(item) } }
-                )
-                .frame(height: layout.nodeHeights[index])
-
-                if index < items.count - 1 {
-                    TimelineConnector(
-                        height: layout.gapHeights[index],
-                        isDashed: layout.isDashedGap(index),
-                        isThin: item.isCancelled,
-                        from: Color.osa(item.colorName),
-                        to: Color.osa(items[index + 1].colorName),
-                        fill: fills.gapFill[index]
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
+                VStack(spacing: 0) {
+                    TimelineRow(
+                        item: item,
+                        height: layout.nodeHeights[index],
+                        fill: fills.nodeFill[index],
+                        action: onSelect.map { handler in { handler(item) } }
                     )
-                    .frame(height: layout.gapHeights[index])
+                    .frame(height: layout.nodeHeights[index])
+
+                    if index < shown.count - 1 {
+                        TimelineConnector(
+                            height: layout.gapHeights[index],
+                            isDashed: layout.isDashedGap(index),
+                            isThin: item.isCancelled,
+                            from: Color.osa(item.colorName),
+                            to: Color.osa(shown[index + 1].colorName),
+                            fill: fills.gapFill[index]
+                        )
+                        .frame(height: layout.gapHeights[index])
+                    }
                 }
+                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topLeading)))
             }
         }
+        .animation(.snappy(duration: 0.45), value: shown)
     }
 
-    private func progress(for layout: TimelineLayout) -> TimelineProgress {
+    /// Dvě stejné hodiny hned po sobě ve stejné místnosti se na ose spojí v jeden blok.
+    static func merged(_ items: [DayItem]) -> [DayItem] {
+        var result: [DayItem] = []
+        for item in items {
+            if let last = result.last,
+               last.kind == .lesson, item.kind == .lesson,
+               !last.isCancelled, !item.isCancelled,
+               last.colorName == item.colorName,
+               last.subtitle == item.subtitle,
+               last.iconName == item.iconName,
+               let previous = last.period, let next = item.period,
+               next == previous + 1,
+               last.endMinute == item.startMinute {
+                var joined = last
+                joined.endMinute = item.endMinute
+                joined.hasExam = last.hasExam || item.hasExam
+                joined.hasHomework = last.hasHomework || item.hasHomework
+                result[result.count - 1] = joined
+            } else {
+                result.append(item)
+            }
+        }
+        return result
+    }
+
+    private func progress(for layout: TimelineLayout, items: [DayItem]) -> TimelineProgress {
         switch fill {
         case .minute(let minute):
             return layout.progress(atMinute: minute)
@@ -82,11 +112,13 @@ struct TimelineRow: View {
                     .strikethrough(item.isCancelled)
                     .foregroundStyle(item.isCancelled ? Color.secondary : Color.primary)
                     .lineLimit(1)
+                    .contentTransition(.interpolate)
                 if !item.subtitle.isEmpty {
                     Text(item.subtitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .contentTransition(.interpolate)
                 }
             }
 
@@ -171,50 +203,39 @@ struct TimelineNode: View {
         }
         .overlay {
             if fill > 0.03, fill < 0.97 {
-                nowOrbit
+                presenceDots
             }
         }
+        .animation(.easeInOut(duration: 0.45), value: color)
     }
 
-    /// Dvě světelné tečky spojené strunou. Když čas stojí uvnitř hodiny,
-    /// kloužou po obvodu kolečka nebo oválu.
-    private var nowOrbit: some View {
+    /// Dvě tečky, každá na jedné straně obvodu. Kloužou dolů s přítomností
+    /// a stejně jako bod mimo hodinu jemně pulzují.
+    private var presenceDots: some View {
         GeometryReader { geo in
             let width = geo.size.width
             let height = geo.size.height
             let radiusX = max(3, width / 2 - 7)
             let radiusY = max(3, height / 2 - 7)
+            let offset = min(radiusY, max(-radiusY, filledHeight - height / 2))
+            let ratio = offset / radiusY
+            let halfWidth = radiusX * (1 - ratio * ratio).squareRoot()
+            let y = height / 2 + offset
 
-            TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: reduceMotion)) { context in
-                let seconds = context.date.timeIntervalSinceReferenceDate
-                let angle = (seconds.truncatingRemainder(dividingBy: 14) / 14) * 2 * .pi
-                let first = CGPoint(
-                    x: width / 2 + radiusX * cos(angle),
-                    y: height / 2 + radiusY * sin(angle)
-                )
-                let second = CGPoint(
-                    x: width / 2 - radiusX * cos(angle),
-                    y: height / 2 - radiusY * sin(angle)
-                )
-
-                ZStack {
-                    Path { path in
-                        path.move(to: first)
-                        path.addLine(to: second)
-                    }
-                    .stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
-
-                    Circle()
-                        .fill(.white)
-                        .frame(width: 5.5, height: 5.5)
-                        .position(first)
-                    Circle()
-                        .fill(.white)
-                        .frame(width: 5.5, height: 5.5)
-                        .position(second)
+            ZStack {
+                Path { path in
+                    path.move(to: CGPoint(x: width / 2 - halfWidth, y: y))
+                    path.addLine(to: CGPoint(x: width / 2 + halfWidth, y: y))
                 }
-                .shadow(color: color.opacity(0.85), radius: 4)
+                .stroke(.white.opacity(0.8), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+
+                PresenceDot(color: color)
+                    .position(x: width / 2 - halfWidth, y: y)
+                PresenceDot(color: color)
+                    .position(x: width / 2 + halfWidth, y: y)
             }
+            .shadow(color: color.opacity(0.85), radius: 4)
+            .animation(reduceMotion ? nil : .linear(duration: 6), value: filledHeight)
         }
         .allowsHitTesting(false)
     }
@@ -224,6 +245,7 @@ struct TimelineNode: View {
             .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(color)
             .opacity(opacity)
+            .contentTransition(.symbolEffect(.replace))
     }
 }
 
@@ -290,5 +312,27 @@ struct VerticalLine: Shape {
         path.move(to: CGPoint(x: rect.midX, y: rect.minY))
         path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
         return path
+    }
+}
+
+/// Malá tečka, která dýchá. Drží si vlastní animaci, aby nehýbala polohou.
+struct PresenceDot: View {
+    let color: Color
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulse = false
+
+    var body: some View {
+        Circle()
+            .fill(.white)
+            .frame(width: 5.5, height: 5.5)
+            .scaleEffect(pulse ? 1.3 : 0.8)
+            .opacity(pulse ? 1 : 0.72)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) {
+                    pulse = true
+                }
+            }
     }
 }
