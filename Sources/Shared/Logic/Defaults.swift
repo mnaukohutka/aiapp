@@ -37,11 +37,21 @@ enum Defaults {
         (1, "Každý týden"),
         (2, "Každé 2 týdny"),
         (3, "Každé 3 týdny"),
-        (4, "Každé 4 týdny")
+        (4, "Každé 4 týdny"),
+        (6, "Každých 6 týdnů"),
+        (8, "Každých 8 týdnů"),
+        (12, "Každých 12 týdnů")
     ]
 
+    /// Volba „vlastní“ v pickerech opakování.
+    static let customRepeatTag = -1
+
     static func repeatTitle(_ weeks: Int) -> String {
-        repeatOptions.first(where: { $0.weeks == weeks })?.title ?? "Každý týden"
+        if weeks == 1 { return "Každý týden" }
+        if let preset = repeatOptions.first(where: { $0.weeks == weeks }) {
+            return preset.title
+        }
+        return "Každých \(weeks) týdnů"
     }
 
     struct EventRepeatOption: Identifiable, Hashable {
@@ -59,7 +69,10 @@ enum Defaults {
         EventRepeatOption(id: "weekly", title: "Každý týden", days: 0, weeks: 1),
         EventRepeatOption(id: "biweekly", title: "Každé 2 týdny", days: 0, weeks: 2),
         EventRepeatOption(id: "triweekly", title: "Každé 3 týdny", days: 0, weeks: 3),
-        EventRepeatOption(id: "quadweekly", title: "Každé 4 týdny", days: 0, weeks: 4)
+        EventRepeatOption(id: "quadweekly", title: "Každé 4 týdny", days: 0, weeks: 4),
+        EventRepeatOption(id: "sixweekly", title: "Každých 6 týdnů", days: 0, weeks: 6),
+        EventRepeatOption(id: "eightweekly", title: "Každých 8 týdnů", days: 0, weeks: 8),
+        EventRepeatOption(id: "twelveweekly", title: "Každých 12 týdnů", days: 0, weeks: 12)
     ]
 
     static func eventRepeatOption(days: Int, weeks: Int) -> EventRepeatOption {

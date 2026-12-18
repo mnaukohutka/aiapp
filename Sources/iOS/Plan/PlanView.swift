@@ -55,6 +55,17 @@ struct PlanView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Picker("Filtr", selection: $filter) {
+                        ForEach(PlanFilter.allCases) { option in
+                            Text(option.title).tag(option)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 6, trailing: 0))
+                    .listRowBackground(Color.clear)
+                }
+
                 if filter != .homework, !upcomingExams.isEmpty {
                     Section("Písemky") {
                         ForEach(upcomingExams) { exam in
@@ -83,9 +94,6 @@ struct PlanView: View {
             .scrollContentBackground(.hidden)
             .background(Color.osaBackground)
             .navigationTitle("Plán")
-            .safeAreaInset(edge: .top, spacing: 0) {
-                filterBar
-            }
             .overlay {
                 if isEmpty {
                     ContentUnavailableView(
@@ -102,18 +110,6 @@ struct PlanView: View {
                 HomeworkForm(homework: task)
             }
         }
-    }
-
-    private var filterBar: some View {
-        Picker("Filtr", selection: $filter) {
-            ForEach(PlanFilter.allCases) { option in
-                Text(option.title).tag(option)
-            }
-        }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .background(Color.osaBackground.opacity(0.95))
     }
 
     private func examRow(_ exam: Exam) -> some View {

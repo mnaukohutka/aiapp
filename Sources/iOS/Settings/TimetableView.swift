@@ -106,6 +106,7 @@ struct LessonEditor: View {
     @State private var weekday = DayMath.weekday(of: .now)
     @State private var period = 1
     @State private var repeatWeeks = 1
+    @State private var customWeeks = 5
     @State private var subjectName = ""
     @State private var subjectShort = ""
     @State private var teacher = ""
@@ -122,6 +123,10 @@ struct LessonEditor: View {
 
     private var isValid: Bool {
         !subjectName.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private var resolvedWeeks: Int {
+        repeatWeeks == Defaults.customRepeatTag ? max(1, customWeeks) : repeatWeeks
     }
 
     var body: some View {
@@ -142,6 +147,10 @@ struct LessonEditor: View {
                         ForEach(Defaults.repeatOptions, id: \.weeks) { option in
                             Text(option.title).tag(option.weeks)
                         }
+                        Text("Vlastní…").tag(Defaults.customRepeatTag)
+                    }
+                    if repeatWeeks == Defaults.customRepeatTag {
+                        Stepper("Každých \(customWeeks) týdnů", value: $customWeeks, in: 1...20)
                     }
                 }
 
@@ -215,6 +224,7 @@ struct LessonEditor: View {
         weekday = entry.weekday
         period = entry.period
         repeatWeeks = entry.repeatWeeks
+        customWeeks = entry.repeatWeeks
         subjectName = entry.subjectName
         subjectShort = entry.subjectShort
         teacher = entry.teacher
@@ -251,7 +261,7 @@ struct LessonEditor: View {
         if let entry {
             entry.weekday = weekday
             entry.period = period
-            entry.repeatWeeks = repeatWeeks
+            entry.repeatWeeks = resolvedWeeks
             entry.subjectName = name
             entry.subjectShort = subjectShort
             entry.teacher = teacher
@@ -268,7 +278,7 @@ struct LessonEditor: View {
                 teacherShort: teacherShort,
                 room: room,
                 iconName: iconName,
-                repeatWeeks: repeatWeeks,
+                repeatWeeks: resolvedWeeks,
                 anchorDate: DayMath.startOfWeek(.now)
             )
             context.insert(newEntry)

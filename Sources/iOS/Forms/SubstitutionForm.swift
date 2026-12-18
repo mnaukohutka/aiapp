@@ -43,7 +43,9 @@ struct SubstitutionForm: View {
                 PeriodField(period: $period, bells: bells)
                 Toggle("Odpadlá hodina", isOn: $isCancelled)
             } footer: {
-                if let scheduledLesson {
+                if period == nil {
+                    Text("Vyber hodinu, bez ní se suplování neuloží.")
+                } else if let scheduledLesson {
                     Text("V rozvrhu: \(scheduledLesson.subjectName) · \(scheduledLesson.room)")
                 } else {
                     Text("Na tuto hodinu v rozvrhu nic není.")

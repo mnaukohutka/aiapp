@@ -108,6 +108,11 @@ struct EventForm: View {
                     ForEach(Defaults.eventRepeatOptions) { option in
                         Text(option.title).tag(option.id)
                     }
+                    Text("Vlastní…").tag("custom")
+                }
+
+                if repeatSelection.wrappedValue == "custom" {
+                    Stepper("Každých \(repeatWeeks) týdnů", value: $repeatWeeks, in: 1...20)
                 }
             }
 
@@ -125,8 +130,20 @@ struct EventForm: View {
 
     private var repeatSelection: Binding<String> {
         Binding(
-            get: { Defaults.eventRepeatOption(days: repeatDays, weeks: repeatWeeks).id },
+            get: {
+                if repeatDays > 0 { return "daily" }
+                if repeatWeeks == 0 { return "none" }
+                if let preset = Defaults.eventRepeatOptions.first(where: { $0.days == 0 && $0.weeks == repeatWeeks }) {
+                    return preset.id
+                }
+                return "custom"
+            },
             set: { id in
+                guard id != "custom" else {
+                    repeatDays = 0
+                    repeatWeeks = max(1, repeatWeeks)
+                    return
+                }
                 let option = Defaults.eventRepeatOptions.first { $0.id == id } ?? .noRepeat
                 repeatDays = option.days
                 repeatWeeks = option.weeks
