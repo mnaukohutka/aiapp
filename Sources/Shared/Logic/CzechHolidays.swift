@@ -19,6 +19,46 @@ enum CzechHolidays {
         "Moravskoslezský"
     ]
 
+    /// Okresy podle skupin jarních prázdnin (rozpis MŠMT pro rok 2027).
+    static let districtGroups: [(group: Int, districts: [String])] = [
+        (1, [
+            "Česká Lípa", "Jablonec nad Nisou", "Liberec", "Semily",
+            "Havlíčkův Brod", "Jihlava", "Pelhřimov", "Třebíč", "Žďár nad Sázavou",
+            "Kladno", "Kolín", "Kutná Hora", "Písek", "Náchod", "Bruntál"
+        ]),
+        (2, [
+            "Mladá Boleslav", "Příbram", "Tábor", "Prachatice", "Strakonice",
+            "Ústí nad Labem", "Chomutov", "Most", "Jičín", "Rychnov nad Kněžnou",
+            "Olomouc", "Šumperk", "Opava", "Jeseník"
+        ]),
+        (3, [
+            "Benešov", "Beroun", "Rokycany", "České Budějovice", "Český Krumlov",
+            "Klatovy", "Trutnov", "Pardubice", "Chrudim", "Svitavy",
+            "Ústí nad Orlicí", "Ostrava-město", "Prostějov"
+        ]),
+        (4, [
+            "Praha 1–5", "Blansko", "Brno-město", "Brno-venkov", "Břeclav",
+            "Hodonín", "Vyškov", "Znojmo", "Domažlice", "Tachov", "Louny", "Karviná"
+        ]),
+        (5, [
+            "Praha 6–10", "Cheb", "Karlovy Vary", "Sokolov", "Nymburk",
+            "Jindřichův Hradec", "Litoměřice", "Děčín", "Přerov", "Frýdek-Místek"
+        ]),
+        (6, [
+            "Kroměříž", "Uherské Hradiště", "Vsetín", "Zlín", "Praha-východ",
+            "Praha-západ", "Mělník", "Rakovník", "Plzeň-město", "Plzeň-sever",
+            "Plzeň-jih", "Hradec Králové", "Teplice", "Nový Jičín"
+        ])
+    ]
+
+    static var districts: [String] {
+        districtGroups.flatMap(\.districts)
+    }
+
+    static func group(for district: String) -> Int? {
+        districtGroups.first { $0.districts.contains(district) }?.group
+    }
+
     struct Entry {
         var name: String
         var iconName: String
@@ -26,7 +66,37 @@ enum CzechHolidays {
         var end: Date
     }
 
-    static func entries(year: Int) -> [Entry] {
+    static func entries(year: Int, district: String = "") -> [Entry] {
+        var result = baseEntries(year: year)
+        if let group = group(for: district) {
+            result.append(springBreak(group: group, year: year))
+        }
+        return result
+    }
+
+    /// Jarní prázdniny: jeden týden od pondělí, skupina se každý rok posouvá o týden.
+    static func springBreak(group: Int, year: Int) -> Entry {
+        let base = firstMondayOfFebruary(year)
+        let shift = positiveModulo(group - 1 + (year - 2027), 6)
+        let start = calendar.date(byAdding: .day, value: 7 * shift, to: base) ?? base
+        let end = calendar.date(byAdding: .day, value: 6, to: start) ?? start
+        return Entry(name: "Jarní prázdniny", iconName: "snowflake", start: start, end: end)
+    }
+
+    /// První pondělí od 1. února. Odsud se počítá první týden skupiny 1.
+    static func firstMondayOfFebruary(_ year: Int) -> Date {
+        var date = day(year, 2, 1)
+        while calendar.component(.weekday, from: date) != 2 {
+            date = calendar.date(byAdding: .day, value: 1, to: date) ?? date
+        }
+        return date
+    }
+
+    private static func positiveModulo(_ value: Int, _ divisor: Int) -> Int {
+        ((value % divisor) + divisor) % divisor
+    }
+
+    static func baseEntries(year: Int) -> [Entry] {
         var result: [Entry] = [
             Entry(
                 name: "Letní prázdniny",

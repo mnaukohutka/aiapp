@@ -208,9 +208,35 @@ struct ResidenceView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.modelContext) private var context
 
+    @State private var query = ""
+
+    /// Školní rok se láme v dubnu: do té doby platí letošní termín, potom příští.
+    private var schoolYear: Int {
+        let calendar = DayMath.calendar
+        let year = calendar.component(.year, from: .now)
+        return calendar.component(.month, from: .now) >= 4 ? year + 1 : year
+    }
+
+    private var selectedGroup: Int? {
+        CzechHolidays.group(for: settings.residence)
+    }
+
+    private var springBreakText: String {
+        guard let selectedGroup else { return "—" }
+        let entry = CzechHolidays.springBreak(group: selectedGroup, year: schoolYear)
+        return "\(DayMath.dayNumber(entry.start)) – \(DayMath.dayNumber(entry.end))"
+    }
+
     var body: some View {
         List {
             Section {
+                LabeledContent("Okres") {
+                    Text(settings.residence.isEmpty ? "Nenastaveno" : settings.residence)
+                }
+                if let selectedGroup {
+                    LabeledContent("Skupina", value: "\(selectedGroup)")
+                    LabeledContent("Jarní prázdniny", value: springBreakText)
+                }
                 Toggle("Prázdniny dopočítat sám", isOn: Binding(
                     get: { settings.autoHolidays },
                     set: { value in
@@ -219,36 +245,37 @@ struct ResidenceView: View {
                     }
                 ))
             } footer: {
-                Text("Když je bydliště v Česku, aplikace sama zruší rozvrh na prázdniny a státní svátky.")
+                Text("Když je okres v Česku, aplikace sama zruší rozvrh na prázdniny a státní svátky. Rozhoduje okres, kde sídlí škola.")
             }
 
-            Section {
-                ForEach(CzechHolidays.regions, id: \.self) { region in
-                    Button {
-                        settings.setResidence(region)
-                        HolidaySync.sync(context: context, settings: settings)
-                        Haptics.impact(.light)
-                    } label: {
-                        HStack {
-                            Text(region)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            if settings.residence == region {
-                                Image(systemName: "checkmark")
-                                    .foregroundStyle(Color.accentColor)
+            ForEach(CzechHolidays.districtGroups, id: \.group) { group in
+                let districts = group.districts.filter { matches($0) }
+                if !districts.isEmpty {
+                    Section("Skupina \(group.group)") {
+                        ForEach(districts, id: \.self) { district in
+                            Button {
+                                settings.setResidence(district)
+                                HolidaySync.sync(context: context, settings: settings)
+                                Haptics.impact(.light)
+                            } label: {
+                                HStack {
+                                    Text(district)
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    if settings.residence == district {
+                                        Image(systemName: "checkmark")
+                                            .foregroundStyle(Color.accentColor)
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            } header: {
-                Text("Kraj")
-            } footer: {
-                Text("Jarní prázdniny se v každém kraji liší, proto je zadej ručně v Prázdniny a volno.")
             }
 
             if !settings.residence.isEmpty {
                 Section {
-                    Button("Zrušit bydliště", role: .destructive) {
+                    Button("Zrušit okres", role: .destructive) {
                         settings.setResidence("")
                         HolidaySync.sync(context: context, settings: settings)
                     }
@@ -256,5 +283,12 @@ struct ResidenceView: View {
             }
         }
         .navigationTitle("Trvalé bydliště")
+        .searchable(text: $query, prompt: "Hledat okres")
+    }
+
+    private func matches(_ district: String) -> Bool {
+        let needle = Palette.normalized(query)
+        guard !needle.isEmpty else { return true }
+        return Palette.normalized(district).contains(needle)
     }
 }

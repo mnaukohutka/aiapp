@@ -93,6 +93,9 @@ struct PlanView: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Color.osaBackground)
+            .animation(.snappy(duration: 0.25), value: filter)
+            .animation(.snappy(duration: 0.25), value: openHomework.count)
+            .animation(.snappy(duration: 0.25), value: doneHomework.count)
             .navigationTitle("Plán")
             .overlay {
                 if isEmpty {

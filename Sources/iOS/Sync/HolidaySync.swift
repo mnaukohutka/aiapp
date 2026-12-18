@@ -22,7 +22,7 @@ enum HolidaySync {
         let year = Calendar.current.component(.year, from: .now)
         var desired: [String: CzechHolidays.Entry] = [:]
         for value in (year - 1)...(year + 2) {
-            for entry in CzechHolidays.entries(year: value) {
+            for entry in CzechHolidays.entries(year: value, district: settings.residence) {
                 desired[key(name: entry.name, start: entry.start)] = entry
             }
         }

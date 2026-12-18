@@ -150,6 +150,7 @@ struct RootView: View {
                     .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
                     .tag(AppTab.settings)
             }
+            .sensoryFeedback(.selection, trigger: selection)
         }
     }
 
@@ -161,6 +162,7 @@ struct RootView: View {
         } label: {
             Image(systemName: isMenuOpen ? "xmark" : "plus")
                 .font(.system(size: 22, weight: .semibold))
+                .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(Color(palette: settings.accent))
                 .frame(width: 56, height: 56)
                 .contentShape(.circle)
