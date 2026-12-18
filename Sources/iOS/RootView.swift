@@ -33,19 +33,12 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var selection: AppTab = .overview
-    @State private var isMenuOpen = false
     @State private var activeAction: QuickActionKind?
 
     private var isCompact: Bool { sizeClass != .regular }
 
     var body: some View {
         content
-            .confirmationDialog("Přidat", isPresented: $isMenuOpen, titleVisibility: .hidden) {
-                ForEach(QuickActionKind.allCases) { action in
-                    Button(action.title) { open(action) }
-                }
-                Button("Zrušit", role: .cancel) {}
-            }
             .sheet(item: $activeAction) { action in
                 QuickActionSheet(kind: action)
             }
@@ -68,6 +61,15 @@ struct RootView: View {
                 await NotificationScheduler.shared.prepare(context: context, settings: settings)
                 WatchSyncService.shared.send(context: context, settings: settings)
                 WidgetBridge.refresh(context: context)
+                HolidaySync.sync(context: context, settings: settings)
+            }
+            .onChange(of: settings.residence) { _, _ in
+                HolidaySync.sync(context: context, settings: settings)
+                WidgetBridge.refresh(context: context)
+            }
+            .onChange(of: settings.autoHolidays) { _, _ in
+                HolidaySync.sync(context: context, settings: settings)
+                WidgetBridge.refresh(context: context)
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
@@ -85,100 +87,49 @@ struct RootView: View {
 
     // MARK: - Obsah
 
-    @ViewBuilder
     private var content: some View {
-        if isCompact {
-            tabs
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    bottomBar
-                }
-        } else {
-            tabs
-                .overlay(alignment: .bottomTrailing) {
-                    plusButton
-                        .padding(24)
-                }
-        }
+        tabs
+            .overlay(alignment: .bottomTrailing) {
+                plusButton
+                    .padding(.trailing, isCompact ? 18 : 24)
+                    .padding(.bottom, isCompact ? 20 : 24)
+            }
     }
 
     private var tabs: some View {
         TabView(selection: $selection) {
             OverviewView()
-                .toolbar(isCompact ? .hidden : .visible, for: .tabBar)
                 .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
                 .tag(AppTab.overview)
             PlanView()
-                .toolbar(isCompact ? .hidden : .visible, for: .tabBar)
                 .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
                 .tag(AppTab.plan)
             SettingsView()
-                .toolbar(isCompact ? .hidden : .visible, for: .tabBar)
                 .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
                 .tag(AppTab.settings)
         }
     }
 
-    // MARK: - Spodní lišta
-
-    private var bottomBar: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 0) {
-                ForEach(AppTab.allCases) { tab in
-                    tabButton(tab)
-                }
-            }
-            .padding(5)
-            .osaGlassBackground(Capsule(style: .continuous))
-
-            plusButton
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 4)
-    }
-
-    private func tabButton(_ tab: AppTab) -> some View {
-        let isSelected = selection == tab
-        let accent = Color(palette: settings.accent)
-
-        return Button {
-            guard selection != tab else { return }
-            Haptics.impact(.light)
-            selection = tab
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: tab.iconName)
-                    .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
-                Text(tab.title)
-                    .font(.system(size: 10, weight: .medium))
-            }
-            .foregroundStyle(isSelected ? accent : Color.secondary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 46)
-            .background {
-                if isSelected {
-                    Capsule(style: .continuous)
-                        .fill(accent.opacity(0.14))
-                }
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
+    // MARK: - Plus
 
     private var plusButton: some View {
-        Button {
-            Haptics.impact(.light)
-            isMenuOpen = true
+        Menu {
+            ForEach(QuickActionKind.allCases) { action in
+                Button {
+                    open(action)
+                } label: {
+                    Label(action.title, systemImage: action.iconName)
+                }
+            }
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 21, weight: .semibold))
+                .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(Color(palette: settings.accent))
                 .frame(width: 56, height: 56)
                 .contentShape(.circle)
                 .osaGlassBackground(Circle())
         }
+        .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel("Přidat")
     }
@@ -186,7 +137,8 @@ struct RootView: View {
     // MARK: - Akce
 
     private func open(_ action: QuickActionKind) {
-        // Dialog se nejdřív zavře, formulář otevíráme až v dalším cyklu.
+        Haptics.impact(.light)
+        // Menu se nejdřív zavře, formulář otevíráme až v dalším cyklu.
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(40))
             activeAction = action

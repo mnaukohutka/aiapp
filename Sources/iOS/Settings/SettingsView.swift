@@ -83,6 +83,16 @@ struct SettingsView: View {
                     }
 
                     NavigationLink {
+                        ResidenceView()
+                    } label: {
+                        LabeledContent {
+                            Text(settings.residence.isEmpty ? "Nenastaveno" : settings.residence)
+                        } label: {
+                            Label("Trvalé bydliště", systemImage: "house")
+                        }
+                    }
+
+                    NavigationLink {
                         HolidaysView()
                     } label: {
                         LabeledContent {
@@ -191,5 +201,60 @@ struct AccentPickerView: View {
         }
         .background(Color.osaBackground)
         .navigationTitle("Akcentová barva")
+    }
+}
+
+struct ResidenceView: View {
+    @Environment(SettingsStore.self) private var settings
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        List {
+            Section {
+                Toggle("Prázdniny dopočítat sám", isOn: Binding(
+                    get: { settings.autoHolidays },
+                    set: { value in
+                        settings.setAutoHolidays(value)
+                        HolidaySync.sync(context: context, settings: settings)
+                    }
+                ))
+            } footer: {
+                Text("Když je bydliště v Česku, aplikace sama zruší rozvrh na prázdniny a státní svátky.")
+            }
+
+            Section {
+                ForEach(CzechHolidays.regions, id: \.self) { region in
+                    Button {
+                        settings.setResidence(region)
+                        HolidaySync.sync(context: context, settings: settings)
+                        Haptics.impact(.light)
+                    } label: {
+                        HStack {
+                            Text(region)
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            if settings.residence == region {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                        }
+                    }
+                }
+            } header: {
+                Text("Kraj")
+            } footer: {
+                Text("Jarní prázdniny se v každém kraji liší, proto je zadej ručně v Prázdniny a volno.")
+            }
+
+            if !settings.residence.isEmpty {
+                Section {
+                    Button("Zrušit bydliště", role: .destructive) {
+                        settings.setResidence("")
+                        HolidaySync.sync(context: context, settings: settings)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Trvalé bydliště")
     }
 }

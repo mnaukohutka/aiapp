@@ -114,6 +114,9 @@ struct SettingsState: Codable, Equatable {
     var longPressAction: QuickActionKind = .homework
     var didFinishOnboarding: Bool = false
     var notifications: NotificationPreferences = NotificationPreferences()
+    /// Trvalé bydliště. Prázdniny se počítají jen pro Česko.
+    var residence: String = ""
+    var autoHolidays: Bool = true
 
     init() {}
 
@@ -125,6 +128,8 @@ struct SettingsState: Codable, Equatable {
         didFinishOnboarding = try container.decodeIfPresent(Bool.self, forKey: .didFinishOnboarding) ?? false
         notifications = try container.decodeIfPresent(NotificationPreferences.self, forKey: .notifications)
             ?? NotificationPreferences()
+        residence = try container.decodeIfPresent(String.self, forKey: .residence) ?? ""
+        autoHolidays = try container.decodeIfPresent(Bool.self, forKey: .autoHolidays) ?? true
     }
 }
 
@@ -167,6 +172,8 @@ final class SettingsStore {
     var longPressAction: QuickActionKind { state.longPressAction }
     var notifications: NotificationPreferences { state.notifications }
     var didFinishOnboarding: Bool { state.didFinishOnboarding }
+    var residence: String { state.residence }
+    var autoHolidays: Bool { state.autoHolidays }
 
     func setAccent(_ hex: String) {
         update { $0.accentHex = hex }
@@ -182,6 +189,14 @@ final class SettingsStore {
 
     func setDidFinishOnboarding(_ value: Bool) {
         update { $0.didFinishOnboarding = value }
+    }
+
+    func setResidence(_ value: String) {
+        update { $0.residence = value }
+    }
+
+    func setAutoHolidays(_ value: Bool) {
+        update { $0.autoHolidays = value }
     }
 
     func updateNotifications(_ mutate: (inout NotificationPreferences) -> Void) {

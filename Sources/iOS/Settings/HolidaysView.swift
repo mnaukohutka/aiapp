@@ -34,6 +34,14 @@ struct HolidaysView: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 8)
+                        if holiday.isGenerated {
+                            Text("auto")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(.quaternary, in: Capsule())
+                        }
                         if holiday.range.contains(.now) {
                             Text("Teď")
                                 .font(.caption2.weight(.semibold))

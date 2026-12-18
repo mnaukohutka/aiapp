@@ -294,13 +294,17 @@ final class Holiday {
     var startDate: Date
     var endDate: Date
     var iconName: String
+    /// Volno dopočítané z bydliště. Smaže se při změně bydliště nebo vypnutí automatiky.
+    var isGenerated: Bool = false
 
     init(
         name: String,
         startDate: Date,
         endDate: Date,
-        iconName: String = "sun.max.fill"
+        iconName: String = "sun.max.fill",
+        isGenerated: Bool = false
     ) {
+        self.isGenerated = isGenerated
         self.name = name
         self.startDate = DayMath.startOfDay(startDate)
         self.endDate = DayMath.startOfDay(endDate)

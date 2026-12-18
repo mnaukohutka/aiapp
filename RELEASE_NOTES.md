@@ -1,37 +1,26 @@
-# Osa 0.5.7 — funkční plus, delší opakování, viditelný Plán
+# Osa 0.5.8 — systémová lišta, systémové menu, prázdniny
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
-## Tlačítko + a nabídka
+## Lišta a plus
 
-Nabídku teď kreslí systém (`confirmationDialog`). Je to nativní seznam akcí,
-který nemůže spolknout klepnutí — tím trpěla všechna předchozí vlastní menu.
-Klepnutí na + otevře nabídku čtyř akcí, výběr otevře formulář.
+- Dolní lišta je zase systémová. Kreslí ji iOS, včetně skla a animací.
+- Plus je skleněné kolečko u pravého okraje lišty.
+- Klepnutí na plus otevře **systémové menu** (`Menu`), ne spodní seznam akcí.
+  Menu má ikony, otevírá se u tlačítka a vypadá jako zbytek systému.
 
-## Suplování
+## Prázdniny podle bydliště
 
-Formulář nově napíše, když chybí hodina: „Vyber hodinu, bez ní se suplování
-neuloží.“ Dřív bylo jen zašedlé Uložit a nebylo poznat proč.
+Nastavení → Trvalé bydliště → vyber kraj. Aplikace pak sama dopočítá volno:
 
-## Opakování
+- letní, vánoční, podzimní, pololetní a velikonoční prázdniny,
+- státní svátky (1. 1., 1. 5., 8. 5., 5. 7., 6. 7., 28. 9., 28. 10., 17. 11., 24.–26. 12.).
 
-Více možností a delší intervaly:
+V tyto dny se rozvrh sám zruší, na ose zůstanou jen vlastní události a nepřijdou
+ani připomínky hodin. V seznamu volna mají dopočítané položky štítek „auto“.
+Ručně zadané volno se nemění.
 
-- rozvrh: každý týden, každé 2, 3, 4, 6, 8 nebo 12 týdnů, plus „Vlastní…“
-  s volbou 1–20 týdnů,
-- události: každý den, každý týden, každé 2, 3, 4, 6, 8 nebo 12 týdnů,
-  plus „Vlastní…“ s volbou 1–20 týdnů.
-
-## Plán
-
-Nadpis „Plán“ byl schovaný pod filtrem. Filtr je teď první řádek seznamu,
-takže velký nadpis je vidět.
-
-## Beze změny
-
-- iPad: plus v pravém dolním rohu.
-- Konfety po odškrtnutí domácího úkolu.
-- Widgety: widget pozná, jestli mu chybí App Group, nebo jen data.
+Jarní prázdniny se v každém kraji liší, proto je zadej ručně v Prázdniny a volno.
 
 ## Známá omezení
 
