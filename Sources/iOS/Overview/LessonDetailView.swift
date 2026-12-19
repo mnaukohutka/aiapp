@@ -24,8 +24,10 @@ struct LessonDetailView: View {
         case substitution
         case editExam(Exam)
         case editEvent(EventItem)
+        #if FOCUS_MODE
         case focusExam(Exam)
         case focusHomework(Homework)
+        #endif
 
         var id: String {
             switch self {
@@ -34,8 +36,10 @@ struct LessonDetailView: View {
             case .newHomework: return "new-homework"
             case .editExam(let exam): return "edit-\(String(describing: exam.persistentModelID))"
             case .editEvent(let event): return "event-\(String(describing: event.persistentModelID))"
+            #if FOCUS_MODE
             case .focusExam(let exam): return "focus-\(String(describing: exam.persistentModelID))"
             case .focusHomework(let task): return "focus-\(String(describing: task.persistentModelID))"
+            #endif
             }
         }
     }
@@ -110,6 +114,7 @@ struct LessonDetailView: View {
                 ExamForm(exam: exam)
             case .editEvent(let event):
                 EventForm(event: event)
+            #if FOCUS_MODE
             case .focusExam(let exam):
                 FocusSessionSheet(
                     kind: .study,
@@ -122,6 +127,7 @@ struct LessonDetailView: View {
                     title: task.note.isEmpty ? task.subjectName : task.note,
                     settings: settings
                 )
+            #endif
             case .substitution:
                 SubstitutionForm(
                     prefillDate: date,
@@ -357,6 +363,7 @@ struct LessonDetailView: View {
                         }
                         .buttonStyle(.plain)
 
+                        #if FOCUS_MODE
                         Button {
                             sheet = .focusExam(exam)
                         } label: {
@@ -367,6 +374,7 @@ struct LessonDetailView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Spustit režim učení")
+                        #endif
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -410,6 +418,7 @@ struct LessonDetailView: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
+                        #if FOCUS_MODE
                         Button {
                             sheet = .focusHomework(task)
                         } label: {
@@ -419,6 +428,7 @@ struct LessonDetailView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Spustit režim soustředění")
+                        #endif
                         Button {
                             let willBeDone = !task.isDone
                             withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {

@@ -1,7 +1,8 @@
 PROJECT := Osa.xcodeproj
 SCHEME := Osa
+FOCUS_SCHEME := OsaFocus
 
-.PHONY: project build archive ipa clean
+.PHONY: project build archive ipa focus-archive focus-ipa clean
 
 project:
 	xcodegen generate
@@ -16,7 +17,15 @@ archive: project
 		CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
 
 ipa: archive
-	./scripts/build_ipa.sh
+	./scripts/build_ipa.sh build/Osa.xcarchive build/Osa-0.7.0.1.ipa
+
+focus-archive: project
+	xcodebuild -project $(PROJECT) -scheme $(FOCUS_SCHEME) -configuration Release \
+		-destination 'generic/platform=iOS' -archivePath build/OsaFocus.xcarchive archive \
+		CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+
+focus-ipa: focus-archive
+	./scripts/build_ipa.sh build/OsaFocus.xcarchive build/OsaFocus-0.7.0.1.ipa
 
 clean:
 	rm -rf build

@@ -1,3 +1,4 @@
+#if FOCUS_MODE
 import Foundation
 import FamilyControls
 import ManagedSettings
@@ -35,6 +36,7 @@ enum FocusError: LocalizedError {
     case noApps
     case invalidDuration
     case crossesMidnight
+    case unavailable
     case schedulingFailed(String)
 
     var errorDescription: String? {
@@ -44,9 +46,11 @@ enum FocusError: LocalizedError {
         case .noApps:
             return "Nejdřív v Nastavení → Režim učení vyber aplikace, které se mají zablokovat."
         case .invalidDuration:
-            return "Zvol délku alespoň jednu minutu."
+            return "Režim musí trvat alespoň 15 minut. Kratší interval Screen Time nepodporuje."
         case .crossesMidnight:
             return "Režim musí skončit do půlnoci. Zvol kratší dobu."
+        case .unavailable:
+            return "Tato verze Osa není sestavená s oprávněním Screen Time. Použij build OsaFocus se schváleným Family Controls."
         case .schedulingFailed(let message):
             return "Režim se nepodařilo spustit. \(message)"
         }
@@ -66,6 +70,12 @@ final class FocusService {
     static let shared = FocusService()
     static let storeName = ManagedSettingsStore.Name("osa.focus.store")
     static let activityName = DeviceActivityName("osa.focus.activity")
+
+    #if FOCUS_MODE
+    static let isFocusBuild = true
+    #else
+    static let isFocusBuild = false
+    #endif
 
     private static let sessionKey = "osa.focus.session"
     private let defaults: UserDefaults
@@ -130,7 +140,8 @@ final class FocusService {
     }
 
     func start(kind: FocusKind, title: String, minutes: Int) async throws {
-        guard minutes > 0 else { throw FocusError.invalidDuration }
+        guard Self.isFocusBuild else { throw FocusError.unavailable }
+        guard minutes >= FocusLimits.minimumMinutes else { throw FocusError.invalidDuration }
         if authorizationStatus != .approved {
             await requestAuthorization()
         }
@@ -223,3 +234,4 @@ final class FocusService {
         store.clearAllSettings()
     }
 }
+#endif

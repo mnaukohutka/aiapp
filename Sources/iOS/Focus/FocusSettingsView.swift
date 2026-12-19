@@ -1,3 +1,4 @@
+#if FOCUS_MODE
 import SwiftUI
 import FamilyControls
 import UIKit
@@ -72,16 +73,16 @@ struct FocusSettingsView: View {
 
             Section("Výchozí délka") {
                 Stepper(value: Binding(
-                    get: { focus.studyMinutes },
+                    get: { FocusLimits.clamped(focus.studyMinutes) },
                     set: { value in settings.updateFocus { $0.studyMinutes = value } }
-                ), in: 5...180, step: 5) {
-                    LabeledContent("Učení", value: "\(focus.studyMinutes) min")
+                ), in: FocusLimits.minimumMinutes...FocusLimits.maximumMinutes, step: 5) {
+                    LabeledContent("Učení", value: "\(FocusLimits.clamped(focus.studyMinutes)) min")
                 }
                 Stepper(value: Binding(
-                    get: { focus.focusMinutes },
+                    get: { FocusLimits.clamped(focus.focusMinutes) },
                     set: { value in settings.updateFocus { $0.focusMinutes = value } }
-                ), in: 5...180, step: 5) {
-                    LabeledContent("Soustředění", value: "\(focus.focusMinutes) min")
+                ), in: FocusLimits.minimumMinutes...FocusLimits.maximumMinutes, step: 5) {
+                    LabeledContent("Soustředění", value: "\(FocusLimits.clamped(focus.focusMinutes)) min")
                 }
             }
 
@@ -113,6 +114,9 @@ struct FocusSettingsView: View {
             }
         }
         .task {
+            if service.authorizationStatus == .notDetermined {
+                await service.requestAuthorization()
+            }
             while !Task.isCancelled {
                 service.tick()
                 try? await Task.sleep(for: .seconds(1))
@@ -130,3 +134,4 @@ struct FocusSettingsView: View {
         }
     }
 }
+#endif

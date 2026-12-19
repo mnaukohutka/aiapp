@@ -32,9 +32,9 @@ plynule vybarvuje podle aktuálního času.
 - **iPad** – rozhraní se přizpůsobí šířce: postranní lišta místo spodní lišty
   záložek, časová osa zůstává v čitelné šířce, widgety mají extra velkou mřížku.
 - **Apple Watch** – aktuální a následující hodina, dnešní program.
-- **Režim učení a soustředění** – u písemky lze spustit učení, u úkolu
-  soustředění. V nastavení vybereš aplikace přes Screen Time, Osa je na zvolenou
-  dobu zablokuje a po skončení sama odblokuje.
+- **Režim učení a soustředění** – jen v buildu `OsaFocus`. U písemky lze
+  spustit učení, u úkolu soustředění. V nastavení vybereš aplikace přes Screen
+  Time, Osa je na zvolenou dobu zablokuje a po skončení sama odblokuje.
 
 ## Živá Osa
 
@@ -69,15 +69,31 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-0.6.2.1.ipa
+make ipa       # zabalí archiv do build/Osa-0.7.0.1.ipa
+make focus-ipa # varianta s povoleným Screen Time (vyžaduje Family Controls)
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v0.6.2.1` obsahuje nepodepsané `Osa-0.6.2.1.ipa`. Takové IPA
+Release `v0.7.0.1` obsahuje nepodepsané `Osa-0.7.0.1.ipa`. Takové IPA
 nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.
+
+Výchozí build `Osa` **neobsahuje** Family Controls entitlement ani rozšíření
+DeviceActivity. Režim učení se v něm vůbec nezobrazí, takže běžný sideload
+funguje stejně jako dřív. Pro Screen Time je potřeba samostatný build:
+
+```bash
+make focus-ipa   # schéma OsaFocus
+```
+
+Build `OsaFocus` přidává `com.apple.developer.family-controls` aplikaci i
+rozšíření DeviceActivity. To vyžaduje placený Apple Developer účet a schválené
+Family Controls oprávnění pro oba identifikátory. S bezplatným Apple ID tento
+build nenainstaluješ. Ověř to v Apple Developer portálu ještě před prvním
+sideloadem; projekt má čtyři podepisované cíle (aplikace, widgety, Watch a
+DeviceActivity), což může narazit i na limity počtu App ID.
 
 Notifikace, widgety a Apple Watch fungují naplno až po podpisu s platným
 provizním profilem. U nepodepsané bety se data ukládají do lokálního úložiště

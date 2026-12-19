@@ -114,6 +114,7 @@ struct SettingsView: View {
                     }
                 }
 
+                #if FOCUS_MODE
                 Section("Soustředění") {
                     NavigationLink {
                         FocusSettingsView()
@@ -121,6 +122,7 @@ struct SettingsView: View {
                         Label("Režim učení", systemImage: "brain.head.profile")
                     }
                 }
+                #endif
 
                 Section {
                     LabeledContent("Sdílené úložiště") {

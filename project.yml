@@ -11,8 +11,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.7.0"
-    CURRENT_PROJECT_VERSION: "26"
+    MARKETING_VERSION: "0.7.0.1"
+    CURRENT_PROJECT_VERSION: "27"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     SWIFT_EMIT_LOC_STRINGS: NO
     CODE_SIGN_STYLE: Automatic
@@ -63,6 +63,65 @@ targets:
         NSFamilyControlsUsageDescription: "Osa používá Screen Time, aby během učení nebo soustředění zablokovala aplikace, které si vybereš."
     entitlements:
       path: Resources/iOS/Osa.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.osa.app
+    dependencies:
+      - target: OsaWidgets
+        embed: true
+      - target: OsaWatch
+        embed: false
+    postBuildScripts:
+      - name: Embed watch app
+        basedOnDependencyAnalysis: false
+        script: "\"${SRCROOT}/scripts/embed_watch_app.sh\""
+
+
+  OsaFocus:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/iOS
+      - path: Sources/Shared
+      - path: Resources/iOS/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.osa.app
+        PRODUCT_NAME: OsaFocus
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_CFBundleDisplayName: Osa
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FOCUS_MODE"
+    info:
+      path: Resources/iOS/InfoFocus.plist
+      properties:
+        CFBundleDisplayName: Osa
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIRequiresFullScreen: false
+        UIApplicationSupportsIndirectInputEvents: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: com.osa.app
+            CFBundleURLSchemes:
+              - osa
+        NSHumanReadableCopyright: "Osa"
+        NSFamilyControlsUsageDescription: "Osa používá Screen Time, aby během učení nebo soustředění zablokovala aplikace, které si vybereš."
+    entitlements:
+      path: Resources/iOS/OsaFocus.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.osa.app
@@ -176,6 +235,14 @@ schemes:
     build:
       targets:
         OsaWatch: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  OsaFocus:
+    build:
+      targets:
+        OsaFocus: all
     run:
       config: Debug
     archive:

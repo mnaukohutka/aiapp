@@ -58,6 +58,9 @@ check(CzechPlural.lessons(3) == "3 hodiny", "three lessons")
 check(CzechPlural.lessons(5) == "5 hodin", "five lessons")
 check(CzechPlural.homework(5) == "5 úkolů", "five homework")
 check(CzechPlural.exams(5) == "5 písemek", "five exams")
+check(FocusLimits.minimumMinutes == 15, "focus minimum is 15 minutes")
+check(FocusLimits.clamped(5) == 15, "focus shorter than 15 is raised")
+check(FocusLimits.clamped(240) == 180, "focus longer than 180 is capped")
 
 if failures > 0 {
     exit(1)
@@ -70,6 +73,7 @@ swiftc \
     "$ROOT/Sources/Shared/Logic/LessonCycle.swift" \
     "$ROOT/Sources/Shared/Logic/CzechHolidays.swift" \
     "$ROOT/Sources/Shared/Logic/DaySummary.swift" \
+    "$ROOT/Sources/Shared/Logic/FocusLimits.swift" \
     "$TMP/main.swift" \
     -o "$TMP/logic-tests"
 "$TMP/logic-tests"

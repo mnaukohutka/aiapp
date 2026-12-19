@@ -30,8 +30,10 @@ struct PlanView: View {
         case editHomework(Homework)
         case addExam
         case addHomework
+        #if FOCUS_MODE
         case focusExam(Exam)
         case focusHomework(Homework)
+        #endif
 
         var id: String {
             switch self {
@@ -39,8 +41,10 @@ struct PlanView: View {
             case .editHomework(let task): return "homework-\(task.uuid.uuidString)"
             case .addExam: return "add-exam"
             case .addHomework: return "add-homework"
+            #if FOCUS_MODE
             case .focusExam(let exam): return "focus-exam-\(exam.uuid.uuidString)"
             case .focusHomework(let task): return "focus-homework-\(task.uuid.uuidString)"
+            #endif
             }
         }
     }
@@ -169,6 +173,7 @@ struct PlanView: View {
                 case .editHomework(let task): HomeworkForm(homework: task)
                 case .addExam: ExamForm()
                 case .addHomework: HomeworkForm()
+                #if FOCUS_MODE
                 case .focusExam(let exam):
                     FocusSessionSheet(
                         kind: .study,
@@ -181,6 +186,7 @@ struct PlanView: View {
                         title: task.note.isEmpty ? task.subjectName : task.note,
                         settings: settings
                     )
+                #endif
                 }
             }
             .alert("Nepodařilo se uložit", isPresented: $showsError) {
@@ -240,6 +246,7 @@ struct PlanView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        #if FOCUS_MODE
         .swipeActions(edge: .leading) {
             Button {
                 sheet = .focusExam(exam)
@@ -248,6 +255,7 @@ struct PlanView: View {
             }
             .tint(.blue)
         }
+        #endif
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 save { context.delete(exam) }
@@ -307,6 +315,7 @@ struct PlanView: View {
         }
         .contentShape(.rect)
         .onTapGesture { sheet = .editHomework(task) }
+        #if FOCUS_MODE
         .swipeActions(edge: .leading) {
             Button {
                 sheet = .focusHomework(task)
@@ -315,6 +324,7 @@ struct PlanView: View {
             }
             .tint(.blue)
         }
+        #endif
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 save { context.delete(task) }

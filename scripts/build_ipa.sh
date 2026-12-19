@@ -4,10 +4,10 @@ set -euo pipefail
 
 ARCHIVE="${1:-build/Osa.xcarchive}"
 OUTPUT="${2:-build/Osa-1.0-beta1.ipa}"
-APP="${ARCHIVE}/Products/Applications/Osa.app"
+APP="$(find "${ARCHIVE}/Products/Applications" -maxdepth 1 -type d -name '*.app' 2>/dev/null | head -n 1)"
 
-if [ ! -d "${APP}" ]; then
-  echo "error: ${APP} neexistuje. Nejdřív spusť xcodebuild archive." >&2
+if [ -z "${APP}" ] || [ ! -d "${APP}" ]; then
+  echo "error: v ${ARCHIVE}/Products/Applications není žádná .app. Nejdřív spusť xcodebuild archive." >&2
   exit 1
 fi
 

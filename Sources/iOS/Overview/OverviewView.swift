@@ -19,8 +19,14 @@ struct OverviewView: View {
     @State private var detailItem: DayItem?
     @State private var selectedItemID: String?
     @AppStorage("osa.greeting.lastShownDay") private var lastGreetingDay = ""
-    @State private var greetingExpanded = false
+    @State private var greetingExpanded: Bool
     @State private var greetingTask: Task<Void, Never>?
+
+    init() {
+        let key = String(Int(DayMath.startOfDay(.now).timeIntervalSince1970))
+        let alreadyShown = UserDefaults.standard.string(forKey: "osa.greeting.lastShownDay") == key
+        _greetingExpanded = State(initialValue: !alreadyShown)
+    }
 
     var body: some View {
         NavigationStack {
@@ -59,6 +65,7 @@ struct OverviewView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(AmbientBackground())
+                .simultaneousGesture(TapGesture().onEnded { collapseGreeting() })
                 .toolbar(.hidden, for: .navigationBar)
             }
         }
@@ -171,7 +178,11 @@ struct OverviewView: View {
             return DayMath.isSameDay(selectedDate, .now) ? "Dneska čistý štít" : "Volný den"
         }
         let hour = DayMath.calendar.component(.hour, from: .now)
-        if DayMath.weekday(of: selectedDate) == 5, hour >= 12 { return "Páteční odpoledne" }
+        if DayMath.isSameDay(selectedDate, .now),
+           DayMath.weekday(of: selectedDate) == 5,
+           hour >= 12 {
+            return "Páteční odpoledne"
+        }
         switch hour {
         case 5..<10: return "Dobré ráno"
         case 10..<18: return "Pěkný den"
@@ -607,7 +618,7 @@ struct GreetingView: View {
 
     private var iconName: String {
         if note != nil, title == "Volno" { return "party.popper.fill" }
-        if title?.contains("písemk") == true { return "exclamationmark.circle.fill" }
+        if note?.contains("písemk") == true { return "exclamationmark.circle.fill" }
         if title == "Dneska čistý štít" { return "sparkles" }
         let hour = DayMath.calendar.component(.hour, from: .now)
         switch hour {

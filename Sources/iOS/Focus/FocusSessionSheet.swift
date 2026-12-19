@@ -1,3 +1,4 @@
+#if FOCUS_MODE
 import SwiftUI
 
 struct FocusSessionSheet: View {
@@ -15,7 +16,8 @@ struct FocusSessionSheet: View {
     init(kind: FocusKind, title: String, settings: SettingsStore) {
         self.kind = kind
         self.title = title
-        _minutes = State(initialValue: kind == .study ? settings.focus.studyMinutes : settings.focus.focusMinutes)
+        let defaultMinutes = kind == .study ? settings.focus.studyMinutes : settings.focus.focusMinutes
+        _minutes = State(initialValue: FocusLimits.clamped(defaultMinutes))
     }
 
     var body: some View {
@@ -31,7 +33,7 @@ struct FocusSessionSheet: View {
                 }
 
                 Section {
-                    Stepper(value: $minutes, in: 5...180, step: 5) {
+                    Stepper(value: $minutes, in: FocusLimits.minimumMinutes...FocusLimits.maximumMinutes, step: 5) {
                         LabeledContent("Délka", value: "\(minutes) min")
                     }
                 } footer: {
@@ -79,3 +81,4 @@ struct FocusSessionSheet: View {
         }
     }
 }
+#endif
