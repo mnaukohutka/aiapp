@@ -61,7 +61,7 @@ struct LessonDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
-                    if item.kind == .lesson, item.period != nil {
+                    if item.kind == .lesson, item.period != nil, !item.isConflict {
                         substitutionButton
                     }
                     if item.kind == .event {
@@ -189,7 +189,7 @@ struct LessonDetailView: View {
 
     /// Suplování, které k této hodině patří.
     private var matchingSubstitution: Substitution? {
-        guard let period = item.period else { return nil }
+        guard !item.isConflict, let period = item.period else { return nil }
         return substitutions.first {
             DayMath.isSameDay($0.date, date) && $0.period == period
         }
@@ -197,12 +197,8 @@ struct LessonDetailView: View {
 
     /// Událost, která na ose odpovídá tomuto prvku.
     private var matchingEvent: EventItem? {
-        let normalized = Palette.normalized(item.colorName)
-        return events.first {
-            Palette.normalized($0.title) == normalized
-                && $0.startMinute == item.startMinute
-                && DayPlanner.occurs($0.planned, on: date)
-        }
+        guard let sourceID = item.sourceID else { return nil }
+        return events.first { $0.uuid == sourceID }
     }
 
     private var eventSection: some View {
@@ -388,8 +384,8 @@ struct LessonDetailView: View {
                             let willBeDone = !task.isDone
                             withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {
                                 task.isDone.toggle()
-                                FormSave.saveReporting(context)
                             }
+                            guard FormSave.saveReporting(context) else { return }
                             if willBeDone {
                                 Haptics.success()
                                 ConfettiCenter.shared.burst()

@@ -4,9 +4,15 @@ import SwiftData
 struct BellTimesView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \BellTime.period) private var bells: [BellTime]
+    @Query private var entries: [TimetableEntry]
+    @Query private var substitutions: [Substitution]
+    @Query private var exams: [Exam]
+    @Query private var homework: [Homework]
 
     @State private var editing: BellTime?
     @State private var isCreating = false
+    @State private var errorMessage: String?
+    @State private var showsError = false
 
     var body: some View {
         List {
@@ -26,8 +32,7 @@ struct BellTimesView: View {
                     }
                     .swipeActions {
                         Button(role: .destructive) {
-                            context.delete(bell)
-                            FormSave.saveReporting(context)
+                            delete(bell)
                         } label: {
                             Label("Smazat", systemImage: "trash")
                         }
@@ -54,6 +59,26 @@ struct BellTimesView: View {
         .sheet(isPresented: $isCreating) {
             BellEditorSheet(bell: nil)
         }
+        .alert("Čas zvonění nejde smazat", isPresented: $showsError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "Nejdřív uprav záznamy, které tuto hodinu používají.")
+        }
+    }
+
+    private func delete(_ bell: BellTime) {
+        let period = bell.period
+        let used = entries.contains { $0.period == period }
+            || substitutions.contains { $0.period == period }
+            || exams.contains { $0.period == period }
+            || homework.contains { $0.period == period }
+        guard !used else {
+            errorMessage = "Hodinu \(period) používá rozvrh, suplování, písemka nebo úkol. Nejdřív je uprav."
+            showsError = true
+            return
+        }
+        context.delete(bell)
+        FormSave.saveReporting(context)
     }
 }
 

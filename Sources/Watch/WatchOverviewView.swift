@@ -17,8 +17,9 @@ struct WatchOverviewView: View {
         let day = store.snapshot.day(for: now)
         let items = day?.items ?? []
         let minute = DayMath.minutesSinceMidnight(now)
-        let current = items.first { minute >= $0.startMinute && minute < $0.endMinute }
-        let next = items.first { $0.startMinute > minute }
+        let activeItems = items.filter { !$0.isCancelled && $0.isConflict != true }
+        let current = activeItems.first { minute >= $0.startMinute && minute < $0.endMinute }
+        let next = activeItems.first { $0.startMinute > minute }
 
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {

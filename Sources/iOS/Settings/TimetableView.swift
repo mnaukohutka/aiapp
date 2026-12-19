@@ -108,6 +108,7 @@ struct LessonEditor: View {
     @State private var period = 1
     @State private var repeatWeeks = 1
     @State private var customWeeks = 5
+    @State private var anchorDate = DayMath.startOfWeek(.now)
     @State private var subjectName = ""
     @State private var subjectShort = ""
     @State private var subjectID: UUID?
@@ -156,6 +157,13 @@ struct LessonEditor: View {
                     }
                     if repeatWeeks == Defaults.customRepeatTag {
                         Stepper("Každých \(customWeeks) týdnů", value: $customWeeks, in: 1...20)
+                    }
+                    if resolvedWeeks > 1 {
+                        DatePicker(
+                            "Začátek cyklu",
+                            selection: $anchorDate,
+                            displayedComponents: .date
+                        )
                     }
                 }
 
@@ -236,6 +244,7 @@ struct LessonEditor: View {
         let weeks = max(1, entry.repeatWeeks)
         repeatWeeks = Defaults.repeatOptions.contains { $0.weeks == weeks } ? weeks : Defaults.customRepeatTag
         customWeeks = weeks
+        anchorDate = DayMath.startOfWeek(entry.anchorDate)
         subjectName = entry.subjectName
         subjectShort = entry.subjectShort
         subjectID = entry.subjectID
@@ -308,7 +317,7 @@ struct LessonEditor: View {
 
         if entries.contains(where: { candidate in
             if let entry, candidate === entry { return false }
-            return candidate.weekday == weekday && candidate.period == period
+            return conflicts(with: candidate)
         }) {
             throw FormSaveError.overlappingLesson("\(weekday). den, \(period). hodina")
         }
@@ -318,6 +327,7 @@ struct LessonEditor: View {
                 entry.weekday = weekday
                 entry.period = period
                 entry.repeatWeeks = resolvedWeeks
+                entry.anchorDate = DayMath.startOfWeek(anchorDate)
                 entry.subjectName = name
                 entry.subjectShort = subjectShort
                 entry.subjectID = linkedID
@@ -336,11 +346,71 @@ struct LessonEditor: View {
                     room: room,
                     iconName: iconName,
                     repeatWeeks: resolvedWeeks,
-                    anchorDate: DayMath.startOfWeek(.now),
+                    anchorDate: DayMath.startOfWeek(anchorDate),
                     subjectID: linkedID
                 )
                 context.insert(newEntry)
             }
         }
+    }
+
+    /// Dvě hodiny kolidují jen tehdy, když se jejich cykly opravdu potkají
+    /// a jejich časové intervaly se překrývají.
+    private func conflicts(with candidate: TimetableEntry) -> Bool {
+        guard candidate.weekday == weekday else { return false }
+        let candidateWeeks = max(1, candidate.repeatWeeks)
+        let newWeeks = max(1, resolvedWeeks)
+        let candidateAnchor = DayMath.startOfWeek(candidate.anchorDate)
+        let newAnchor = DayMath.startOfWeek(anchorDate)
+        guard cyclesOverlap(
+            newAnchor: newAnchor,
+            newWeeks: newWeeks,
+            candidateAnchor: candidateAnchor,
+            candidateWeeks: candidateWeeks
+        ) else { return false }
+
+        if candidate.period == period { return true }
+        guard let candidateBell = bells.first(where: { $0.period == candidate.period }),
+              let newBell = bells.first(where: { $0.period == period }) else { return false }
+        return max(candidateBell.startMinute, newBell.startMinute)
+            < min(candidateBell.endMinute, newBell.endMinute)
+    }
+
+    private func cyclesOverlap(
+        newAnchor: Date,
+        newWeeks: Int,
+        candidateAnchor: Date,
+        candidateWeeks: Int
+    ) -> Bool {
+        let cycle = leastCommonMultiple(newWeeks, candidateWeeks)
+        let start = max(newAnchor, candidateAnchor)
+        for offset in 0..<cycle {
+            guard let date = DayMath.calendar.date(byAdding: .weekOfYear, value: offset, to: start) else {
+                continue
+            }
+            if occurs(anchor: newAnchor, weeks: newWeeks, on: date),
+               occurs(anchor: candidateAnchor, weeks: candidateWeeks, on: date) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private func occurs(anchor: Date, weeks: Int, on date: Date) -> Bool {
+        let index = DayMath.weekIndex(from: anchor, to: date)
+        return index >= 0 && index % weeks == 0
+    }
+
+    private func leastCommonMultiple(_ lhs: Int, _ rhs: Int) -> Int {
+        lhs / greatestCommonDivisor(lhs, rhs) * rhs
+    }
+
+    private func greatestCommonDivisor(_ lhs: Int, _ rhs: Int) -> Int {
+        var a = abs(lhs)
+        var b = abs(rhs)
+        while b != 0 {
+            (a, b) = (b, a % b)
+        }
+        return max(1, a)
     }
 }

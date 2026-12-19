@@ -14,6 +14,14 @@ final class NotificationScheduler {
         return status
     }
 
+    /// Znovu načte skutečné oprávnění po návratu ze systémového nastavení.
+    func refreshAuthorization() async {
+        let status = await authorizationStatus()
+        if status == .denied {
+            center.removeAllPendingNotificationRequests()
+        }
+    }
+
     @discardableResult
     func requestAuthorization() async -> Bool {
         do {

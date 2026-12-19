@@ -41,6 +41,11 @@ struct WidgetData: Codable, Equatable {
 
     var hasContent: Bool { !lessons.isEmpty || !tasks.isEmpty }
 
+    /// Snímek z jiného dne se nesmí vydávat za dnešní data.
+    func isStale(at date: Date = .now) -> Bool {
+        !DayMath.isSameDay(generatedAt, date)
+    }
+
     /// Žádná data vůbec — widget nedostal snímek a jeho databáze je prázdná.
     var isEmptyDataset: Bool { !fromSnapshot && lessons.isEmpty && tasks.isEmpty && holidayName == nil }
 
@@ -130,19 +135,21 @@ struct WidgetData: Codable, Equatable {
             holiday: holiday
         )
 
-        let lessons = items.map { item in
-            WidgetLesson(
-                id: item.id,
-                title: item.title,
-                subtitle: item.subtitle,
-                iconName: item.iconName,
-                colorHex: Palette.color(for: item.colorName).hex,
-                time: DayMath.timeString(item.startMinute),
-                hasExam: item.hasExam,
-                hasHomework: item.hasHomework,
-                isCancelled: item.isCancelled
-            )
-        }
+        let lessons = items
+            .filter { $0.kind == .lesson && !$0.isConflict }
+            .map { item in
+                WidgetLesson(
+                    id: item.id,
+                    title: item.title,
+                    subtitle: item.subtitle,
+                    iconName: item.iconName,
+                    colorHex: Palette.color(for: item.colorName).hex,
+                    time: DayMath.timeString(item.startMinute),
+                    hasExam: item.hasExam,
+                    hasHomework: item.hasHomework,
+                    isCancelled: item.isCancelled
+                )
+            }
 
         var tasks: [WidgetTask] = []
         for exam in exams where DayMath.startOfDay(exam.date) >= today {

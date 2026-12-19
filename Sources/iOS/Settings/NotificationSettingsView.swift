@@ -74,6 +74,11 @@ struct NotificationSettingsView: View {
         .task {
             status = await NotificationScheduler.shared.authorizationStatus()
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            Task {
+                status = await NotificationScheduler.shared.authorizationStatus()
+            }
+        }
         .onChange(of: settings.notifications) { _, _ in
             NotificationScheduler.shared.reschedule(context: context, settings: settings)
         }

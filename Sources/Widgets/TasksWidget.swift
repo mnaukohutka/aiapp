@@ -56,6 +56,7 @@ struct TasksWidgetView: View {
     let entry: TasksEntry
 
     private var tasks: [WidgetTask] { entry.data.tasks }
+    private var isStale: Bool { entry.data.isStale(at: entry.date) }
 
     private var limit: Int {
         switch family {
@@ -85,6 +86,7 @@ struct TasksWidgetView: View {
     // MARK: - Zamykací obrazovka
 
     private var inlineText: String {
+        if isStale { return "Data nejsou aktuální" }
         guard let first = tasks.first else { return "Nic naplánováno" }
         let prefix = first.kind == .exam ? "Písemka" : "Úkol"
         return "\(prefix): \(first.subject) · \(first.dateLabel)"
@@ -107,10 +109,14 @@ struct TasksWidgetView: View {
 
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Písemky a úkoly")
+            Text(isStale ? "Data nejsou aktuální" : "Písemky a úkoly")
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
-            if tasks.isEmpty {
+                .foregroundStyle(isStale ? Color.osaHomework : Color.secondary)
+            if isStale {
+                Text("Otevři Osu a obnov data.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else if tasks.isEmpty {
                 Text("Nic naplánováno")
                     .font(.headline)
                     .widgetAccentable()
@@ -137,11 +143,13 @@ struct TasksWidgetView: View {
 
     private var column: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Písemky a úkoly")
+            Text(isStale ? "Data nejsou aktuální" : "Písemky a úkoly")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isStale ? Color.osaHomework : Color.secondary)
 
-            if tasks.isEmpty {
+            if isStale {
+                staleState
+            } else if tasks.isEmpty {
                 Spacer()
                 if entry.data.isEmptyDataset {
                     WidgetEmptyHint(compact: true)
@@ -161,11 +169,13 @@ struct TasksWidgetView: View {
 
     private var extraLarge: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Písemky a úkoly")
+            Text(isStale ? "Data nejsou aktuální" : "Písemky a úkoly")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isStale ? Color.osaHomework : Color.secondary)
 
-            if tasks.isEmpty {
+            if isStale {
+                staleState
+            } else if tasks.isEmpty {
                 Spacer()
                 if entry.data.isEmptyDataset {
                     WidgetEmptyHint(compact: false)
@@ -186,6 +196,21 @@ struct TasksWidgetView: View {
                 }
                 Spacer(minLength: 0)
             }
+        }
+    }
+
+    private var staleState: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Spacer(minLength: 0)
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.title3)
+                .foregroundStyle(Color.osaHomework)
+            Text("Data nejsou aktuální")
+                .font(.subheadline.weight(.semibold))
+            Text("Otevři Osu na iPhonu a nech data obnovit.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
         }
     }
 

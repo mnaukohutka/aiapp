@@ -53,15 +53,23 @@ enum HolidaySync {
             }
         }
 
-        for (identifier, entry) in desired where !kept.contains(identifier) {
-            let holiday = Holiday(
-                name: entry.name,
-                startDate: entry.start,
-                endDate: entry.end,
-                iconName: entry.iconName,
-                isGenerated: true
-            )
-            context.insert(holiday)
+        for (identifier, entry) in desired {
+            if let existing = stored.first(where: {
+                $0.isGenerated && key(name: $0.name, start: $0.startDate) == identifier
+            }) {
+                existing.startDate = entry.start
+                existing.endDate = entry.end
+                existing.iconName = entry.iconName
+            } else if !kept.contains(identifier) {
+                let holiday = Holiday(
+                    name: entry.name,
+                    startDate: entry.start,
+                    endDate: entry.end,
+                    iconName: entry.iconName,
+                    isGenerated: true
+                )
+                context.insert(holiday)
+            }
         }
 
         do {

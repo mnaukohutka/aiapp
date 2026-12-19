@@ -110,7 +110,10 @@ struct RootView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
-                DataRefresh.afterChange(context: context, settings: settings)
+                Task {
+                    await NotificationScheduler.shared.refreshAuthorization()
+                    DataRefresh.afterChange(context: context, settings: settings)
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
                 DataRefresh.afterChange(context: context, settings: settings)

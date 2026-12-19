@@ -108,14 +108,9 @@ enum CzechHolidays {
                 name: "Vánoční prázdniny",
                 iconName: "gift.fill",
                 start: day(year, 12, 23),
-                end: day(year + 1, 1, 2)
+                end: christmasEnd(year)
             ),
-            Entry(
-                name: "Podzimní prázdniny",
-                iconName: "leaf.fill",
-                start: day(year, 10, 27),
-                end: day(year, 10, 29)
-            ),
+            autumnBreak(year),
             Entry(
                 name: "Pololetní prázdniny",
                 iconName: "snowflake",
@@ -133,6 +128,15 @@ enum CzechHolidays {
                 iconName: "cross.fill",
                 start: thursday,
                 end: friday
+            )
+        )
+        let easterMonday = calendar.date(byAdding: .day, value: 1, to: easter) ?? easter
+        result.append(
+            Entry(
+                name: "Velikonoční pondělí",
+                iconName: "flag.fill",
+                start: easterMonday,
+                end: easterMonday
             )
         )
 
@@ -154,6 +158,41 @@ enum CzechHolidays {
             result.append(
                 Entry(name: item.2, iconName: "flag.fill", start: date, end: date)
             )
+        }
+        return result
+    }
+
+    /// Podzimní prázdniny. Pro rok 2026 jsou podle MŠMT 29.–30. října;
+    /// ostatní roky používají dosavadní rozpis 27.–29. října.
+    static func autumnBreak(_ year: Int) -> Entry {
+        if year == 2026 {
+            return Entry(
+                name: "Podzimní prázdniny",
+                iconName: "leaf.fill",
+                start: day(year, 10, 29),
+                end: day(year, 10, 30)
+            )
+        }
+        return Entry(
+            name: "Podzimní prázdniny",
+            iconName: "leaf.fill",
+            start: day(year, 10, 27),
+            end: day(year, 10, 29)
+        )
+    }
+
+    /// Vánoční prázdniny končí dnem před prvním pondělím po 1. lednu.
+    /// Pro školní rok 2026/2027 to je 3. ledna 2027.
+    static func christmasEnd(_ year: Int) -> Date {
+        let january = day(year + 1, 1, 2)
+        let monday = nextMonday(onOrAfter: january)
+        return calendar.date(byAdding: .day, value: -1, to: monday) ?? january
+    }
+
+    private static func nextMonday(onOrAfter date: Date) -> Date {
+        var result = date
+        while calendar.component(.weekday, from: result) != 2 {
+            result = calendar.date(byAdding: .day, value: 1, to: result) ?? result
         }
         return result
     }

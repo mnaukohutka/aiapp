@@ -174,10 +174,12 @@ struct PlanView: View {
         }
     }
 
-    private func save(_ action: () -> Void) {
+    @discardableResult
+    private func save(_ action: () -> Void) -> Bool {
         action()
         do {
             try context.save()
+            return true
         } catch {
             context.rollback()
             errorMessage = error.localizedDescription
@@ -186,6 +188,7 @@ struct PlanView: View {
                 title: "Změnu se nepodařilo uložit",
                 message: error.localizedDescription
             )
+            return false
         }
     }
 
@@ -234,9 +237,10 @@ struct PlanView: View {
         return HStack(spacing: 12) {
             Button {
                 let willBeDone = !task.isDone
-                withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {
+                let saved = withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {
                     save { task.isDone.toggle() }
                 }
+                guard saved else { return }
                 if willBeDone {
                     Haptics.success()
                     ConfettiCenter.shared.burst()

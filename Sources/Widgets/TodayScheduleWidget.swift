@@ -57,6 +57,7 @@ struct TodayScheduleWidgetView: View {
     let entry: TodayScheduleEntry
 
     private var lessons: [WidgetLesson] { entry.data.lessons }
+    private var isStale: Bool { entry.data.isStale(at: entry.date) }
 
     var body: some View {
         switch family {
@@ -78,6 +79,7 @@ struct TodayScheduleWidgetView: View {
     // MARK: - Zamykací obrazovka
 
     private var inlineText: String {
+        if isStale { return "Data nejsou aktuální" }
         if let holiday = entry.data.holidayName { return holiday }
         guard let first = lessons.first else { return "Dnes volno" }
         return "\(first.time) \(first.title)"
@@ -87,7 +89,12 @@ struct TodayScheduleWidgetView: View {
         ZStack {
             AccessoryWidgetBackground()
             VStack(spacing: 1) {
-                if let holiday = entry.data.holidayName {
+                if isStale {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.title3)
+                    Text("Aktualizuj")
+                        .font(.system(size: 9, weight: .semibold))
+                } else if let holiday = entry.data.holidayName {
                     Image(systemName: "sun.max.fill")
                         .font(.title3)
                     Text(holiday)
@@ -112,10 +119,14 @@ struct TodayScheduleWidgetView: View {
 
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(entry.data.holidayName ?? "Dnes")
+            Text(isStale ? "Data nejsou aktuální" : entry.data.holidayName ?? "Dnes")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
-            if let first = lessons.first {
+            if isStale {
+                Text("Otevři Osu a obnov data.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else if let first = lessons.first {
                 HStack(spacing: 6) {
                     Image(systemName: first.iconName)
                         .foregroundStyle(color(first.colorHex))
@@ -141,7 +152,9 @@ struct TodayScheduleWidgetView: View {
         VStack(alignment: .leading, spacing: 6) {
             header
 
-            if lessons.isEmpty {
+            if isStale {
+                staleState
+            } else if lessons.isEmpty {
                 Spacer()
                 if entry.data.isEmptyDataset {
                     WidgetEmptyHint(compact: true)
@@ -165,7 +178,9 @@ struct TodayScheduleWidgetView: View {
     private func column(limit: Int) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             header
-            if lessons.isEmpty {
+            if isStale {
+                staleState
+            } else if lessons.isEmpty {
                 Spacer()
                 if entry.data.isEmptyDataset {
                     WidgetEmptyHint(compact: true)
@@ -189,7 +204,9 @@ struct TodayScheduleWidgetView: View {
     private var extraLarge: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
-            if lessons.isEmpty {
+            if isStale {
+                staleState
+            } else if lessons.isEmpty {
                 Spacer()
                 if entry.data.isEmptyDataset {
                     WidgetEmptyHint(compact: false)
@@ -216,11 +233,26 @@ struct TodayScheduleWidgetView: View {
         }
     }
 
+    private var staleState: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Spacer(minLength: 0)
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.title3)
+                .foregroundStyle(Color.osaHomework)
+            Text("Data nejsou aktuální")
+                .font(.subheadline.weight(.semibold))
+            Text("Otevři Osu na iPhonu a nech rozvrh obnovit.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+        }
+    }
+
     private var header: some View {
         HStack {
-            Text(entry.data.holidayName ?? "Dnes")
+            Text(isStale ? "Data nejsou aktuální" : entry.data.holidayName ?? "Dnes")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isStale ? Color.osaHomework : Color.secondary)
                 .lineLimit(1)
             Spacer()
             Text(DayMath.dayNumber(entry.date))

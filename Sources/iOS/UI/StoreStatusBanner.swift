@@ -23,15 +23,17 @@ struct StoreStatusBanner: View {
                 .font(.caption.weight(.semibold))
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.accentColor)
-            Button {
-                storeHealth.clear()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.caption2.weight(.bold))
+            if !issue.isCritical {
+                Button {
+                    storeHealth.clear()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption2.weight(.bold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Skrýt upozornění")
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel("Skrýt upozornění")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)

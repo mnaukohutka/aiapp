@@ -98,6 +98,7 @@ enum DataMigration {
         _ subject: Subject,
         from oldName: String,
         to newName: String,
+        newShort: String? = nil,
         context: ModelContext
     ) throws {
         let id = subject.uuid
@@ -109,21 +110,25 @@ enum DataMigration {
         for entry in try context.fetch(FetchDescriptor<TimetableEntry>())
         where matches(entry.subjectName, entry.subjectID) {
             entry.subjectName = newName
+            if let newShort { entry.subjectShort = newShort }
             entry.subjectID = id
         }
         for substitution in try context.fetch(FetchDescriptor<Substitution>())
         where matches(substitution.subjectName, substitution.subjectID) {
             substitution.subjectName = newName
+            if let newShort { substitution.subjectShort = newShort }
             substitution.subjectID = id
         }
         for exam in try context.fetch(FetchDescriptor<Exam>())
         where matches(exam.subjectName, exam.subjectID) {
             exam.subjectName = newName
+            if let newShort { exam.subjectShort = newShort }
             exam.subjectID = id
         }
         for task in try context.fetch(FetchDescriptor<Homework>())
         where matches(task.subjectName, task.subjectID) {
             task.subjectName = newName
+            if let newShort { task.subjectShort = newShort }
             task.subjectID = id
         }
     }

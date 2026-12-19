@@ -11,7 +11,7 @@ enum StoreMode: String {
     var title: String {
         switch self {
         case .ready: return "Trvalé"
-        case .fallback: return "Záložní"
+        case .fallback: return "Náhradní"
         case .memory: return "Dočasné"
         case .unavailable: return "Nedostupné"
         }
@@ -46,8 +46,8 @@ final class StoreHealth {
             issue = nil
         case .fallback:
             issue = StoreIssue(
-                title: "Náhradní úložiště",
-                message: "Hlavní databázi se nepodařilo otevřít. Data se ukládají do záložního umístění. Zkontroluj volné místo a oprávnění.",
+                title: "Náhradní lokální úložiště",
+                message: "Původní data se nepodařilo otevřít a nemusejí zde být dostupná. Zkontroluj volné místo a oprávnění.",
                 isCritical: false
             )
         case .memory:

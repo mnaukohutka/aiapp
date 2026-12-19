@@ -84,15 +84,65 @@ struct OverviewView: View {
     // MARK: - Hlavička
 
     private var header: some View {
-        DayStrip(
-            selectedDate: $selectedDate,
-            examDays: examDays,
-            homeworkDays: homeworkDays,
-            accent: Color(palette: settings.accent)
-        )
-        .frame(height: 96)
+        VStack(spacing: 0) {
+            GreetingView(
+                date: selectedDate,
+                title: greetingTitle,
+                note: greetingNote,
+                tint: Color(palette: settings.accent)
+            )
+            DayStrip(
+                selectedDate: $selectedDate,
+                examDays: examDays,
+                homeworkDays: homeworkDays,
+                accent: Color(palette: settings.accent)
+            )
+            .frame(height: 96)
+        }
         .frame(maxWidth: 860)
         .frame(maxWidth: .infinity)
+    }
+
+    private var greetingTitle: String {
+        if selectedHoliday != nil { return "Volno" }
+        let active = dayItems.filter { $0.kind == .lesson && !$0.isConflict && !$0.isCancelled }
+        let examCount = dayItems.filter(\.hasExam).count
+        let eventCount = dayItems.filter { $0.kind == .event }.count
+        if active.isEmpty {
+            if examCount > 0 {
+                return examCount == 1 ? "Písemka mimo rozvrh" : "\(examCount) písemky mimo rozvrh"
+            }
+            if eventCount > 0 {
+                return eventCount == 1 ? "Dnes jedna událost" : "Dnes \(eventCount) události"
+            }
+            return DayMath.isSameDay(selectedDate, .now) ? "Dneska čistý štít" : "Volný den"
+        }
+        if examCount > 0 {
+            return examCount == 1 ? "Dnes jedna písemka" : "Dnes \(examCount) písemky"
+        }
+        let hour = DayMath.calendar.component(.hour, from: .now)
+        if DayMath.weekday(of: selectedDate) == 5, hour >= 12 { return "Páteční odpoledne" }
+        switch hour {
+        case 5..<10: return "Dobré ráno"
+        case 10..<18: return "Pěkný den"
+        default: return "Dobrý večer"
+        }
+    }
+
+    private var greetingNote: String? {
+        if let holiday = selectedHoliday { return holiday.name }
+        let active = dayItems.filter { $0.kind == .lesson && !$0.isConflict && !$0.isCancelled }
+        let examCount = dayItems.filter(\.hasExam).count
+        let homeworkCount = dayItems.filter(\.hasHomework).count
+        let eventCount = dayItems.filter { $0.kind == .event }.count
+        var parts: [String] = []
+        if examCount > 0 { parts.append(examCount == 1 ? "1 písemka" : "\(examCount) písemky") }
+        if homeworkCount > 0 { parts.append(homeworkCount == 1 ? "1 úkol" : "\(homeworkCount) úkoly") }
+        if parts.isEmpty, !active.isEmpty {
+            parts.append(active.count == 1 ? "1 hodina" : "\(active.count) hodin")
+        }
+        if eventCount > 0 { parts.append(eventCount == 1 ? "1 událost" : "\(eventCount) události") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var summaryRow: some View {
@@ -404,7 +454,7 @@ struct OverviewView: View {
     @ViewBuilder
     private func freedomFooter(now: Date) -> some View {
         let lastEnd = dayItems
-            .filter { $0.kind == .lesson && !$0.isCancelled }
+            .filter { $0.kind == .lesson && !$0.isCancelled && !$0.isConflict }
             .map(\.endMinute)
             .max()
 
@@ -472,11 +522,13 @@ struct OverviewView: View {
         }.count
         let exams = dayItems.filter(\.hasExam).count
         let homework = dayItems.filter(\.hasHomework).count
-        guard lessons > 0 || exams > 0 || homework > 0 else { return "Volný den" }
+        let events = dayItems.filter { $0.kind == .event }.count
+        guard lessons > 0 || exams > 0 || homework > 0 || events > 0 else { return "Volný den" }
         var parts: [String] = []
         if lessons > 0 { parts.append("\(lessons) hodin") }
         if exams > 0 { parts.append("\(exams) pís.") }
         if homework > 0 { parts.append("\(homework) úkolů") }
+        if events > 0 { parts.append("\(events) událostí") }
         return parts.joined(separator: " · ")
     }
 
@@ -503,6 +555,84 @@ struct OverviewView: View {
         if selectedDate < today { return .all }
         if selectedDate > today { return .none }
         return .minute(DayMath.minutesSinceMidnight(now))
+    }
+}
+
+struct GreetingView: View {
+    let date: Date
+    var title: String? = nil
+    var note: String? = nil
+    var tint: Color = .accentColor
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+
+    private var greeting: String {
+        guard let title else {
+            let hour = DayMath.calendar.component(.hour, from: .now)
+            switch hour {
+            case 5..<10: return "Dobré ráno"
+            case 10..<18: return "Pěkný den"
+            default: return "Dobrý večer"
+            }
+        }
+        return title
+    }
+
+    private var iconName: String {
+        if note != nil, title == "Volno" { return "party.popper.fill" }
+        if title?.contains("písemk") == true { return "exclamationmark.circle.fill" }
+        if title == "Dneska čistý štít" { return "sparkles" }
+        let hour = DayMath.calendar.component(.hour, from: .now)
+        switch hour {
+        case 5..<10: return "sunrise.fill"
+        case 10..<18: return "sun.max.fill"
+        default: return "moon.stars.fill"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: iconName)
+                .font(.system(size: 23, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 48, height: 48)
+                .background(tint.opacity(0.14), in: .circle)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+                .scaleEffect(appeared ? 1 : 0.8)
+                .opacity(appeared ? 1 : 0)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(greeting)
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                HStack(spacing: 6) {
+                    Text("\(DayMath.weekdayLong(DayMath.weekday(of: date))) \(DayMath.dayNumber(date))")
+                    if let note {
+                        Text("·")
+                        Text(note)
+                            .foregroundStyle(Color.secondary.opacity(0.9))
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            }
+            .offset(y: appeared ? 0 : 6)
+            .opacity(appeared ? 1 : 0)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+        .onAppear {
+            guard !reduceMotion else {
+                appeared = true
+                return
+            }
+            withAnimation(.snappy(duration: 0.5)) { appeared = true }
+        }
     }
 }
 

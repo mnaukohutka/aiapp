@@ -87,6 +87,8 @@ struct DayItem: Identifiable, Equatable {
     /// Název, ze kterého se deterministicky počítá barva.
     var colorName: String
     var subjectID: UUID? = nil
+    /// UUID původního záznamu (hodina, událost, písemka, úkol).
+    var sourceID: UUID? = nil
     var startMinute: Int
     var endMinute: Int
     var period: Int?
@@ -210,6 +212,7 @@ enum DayPlanner {
                         iconName: "exclamationmark.circle.fill",
                         colorName: exam.subjectName,
                         subjectID: exam.subjectID,
+                        sourceID: exam.uuid,
                         period: exam.period,
                         bell: bell,
                         hasExam: true
@@ -235,6 +238,7 @@ enum DayPlanner {
                         iconName: "clock.fill",
                         colorName: task.subjectName,
                         subjectID: task.subjectID,
+                        sourceID: task.uuid,
                         period: task.period,
                         bell: bell,
                         hasHomework: true
@@ -254,6 +258,7 @@ enum DayPlanner {
                         : "\(DayMath.timeString(event.startMinute))–\(DayMath.timeString(event.endMinute)) · \(event.notes)",
                     iconName: event.iconName,
                     colorName: event.title,
+                    sourceID: event.uuid,
                     startMinute: event.startMinute,
                     endMinute: event.endMinute,
                     period: nil
@@ -294,6 +299,7 @@ enum DayPlanner {
             iconName: iconName.isEmpty ? "book.closed.fill" : iconName,
             colorName: subjectName,
             subjectID: subjectID,
+            sourceID: uuid,
             startMinute: bell.startMinute,
             endMinute: bell.endMinute,
             period: period
@@ -307,6 +313,7 @@ enum DayPlanner {
         iconName: String,
         colorName: String,
         subjectID: UUID?,
+        sourceID: UUID? = nil,
         period: Int,
         bell: BellSlot,
         hasExam: Bool = false,
@@ -320,6 +327,7 @@ enum DayPlanner {
             iconName: iconName,
             colorName: colorName,
             subjectID: subjectID,
+            sourceID: sourceID,
             startMinute: bell.startMinute,
             endMinute: bell.endMinute,
             period: period,

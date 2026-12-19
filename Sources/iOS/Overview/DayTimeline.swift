@@ -78,7 +78,8 @@ struct DayTimeline: View {
                 base = item.subjectID.map { "lesson-\($0.uuidString)" }
                     ?? "lesson-\(Palette.normalized(item.colorName))"
             case .event:
-                base = "event-\(Palette.normalized(item.title))"
+                base = item.sourceID.map { "event-\($0.uuidString)" }
+                    ?? "event-\(Palette.normalized(item.title))"
             }
             let occurrence = counts[base, default: 0]
             counts[base] = occurrence + 1

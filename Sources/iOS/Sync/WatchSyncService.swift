@@ -79,15 +79,16 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
               session.isPaired,
               session.isWatchAppInstalled,
               let data = pendingData else { return }
-        pendingData = nil
 
         do {
             try session.updateApplicationContext(["snapshot": data])
+            pendingData = nil
         } catch {
             StoreHealth.shared.report(
                 title: "Hodinky se neaktualizovaly",
                 message: error.localizedDescription
             )
+            return
         }
         if session.isReachable {
             session.sendMessage(["snapshot": data], replyHandler: nil) { error in

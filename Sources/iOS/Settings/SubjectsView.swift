@@ -174,6 +174,7 @@ struct SubjectEditor: View {
                         subject,
                         from: previousName,
                         to: trimmed,
+                        newShort: shortName,
                         context: context
                     )
                 }

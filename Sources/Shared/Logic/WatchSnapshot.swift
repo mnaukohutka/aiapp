@@ -13,6 +13,7 @@ struct WatchSnapshot: Codable, Equatable {
         var hasExam: Bool
         var hasHomework: Bool
         var isCancelled: Bool
+        var isConflict: Bool? = nil
     }
 
     struct Day: Codable, Equatable, Identifiable {
@@ -73,7 +74,8 @@ struct WatchSnapshot: Codable, Equatable {
                             endMinute: item.endMinute,
                             hasExam: item.hasExam,
                             hasHomework: item.hasHomework,
-                            isCancelled: item.isCancelled
+                            isCancelled: item.isCancelled,
+                            isConflict: item.isConflict
                         )
                     },
                     holidayName: holiday?.name
