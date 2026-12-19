@@ -19,8 +19,8 @@ enum TimelineMetrics {
     /// Mezera delší než 2 h se kreslí čerchovaně a zastropuje se na 2,5 h.
     static let dashedGapMinutes: Int = 120
     static let gapCapMinutes: Int = 150
-    /// Od jaké výšky se z kruhu stává svislý ovál.
-    static let ovalThreshold: CGFloat = 64
+    /// Nejdelší přestávka, přes kterou se ještě spojí dvouhodinovka.
+    static let maxLessonGapMinutes: Int = 30
 }
 
 /// Poměrové rozložení dne. Nejedná se o lineární přepočet minut na body.

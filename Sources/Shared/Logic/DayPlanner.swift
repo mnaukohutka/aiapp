@@ -84,6 +84,10 @@ struct DayItem: Identifiable, Equatable {
     var hasHomework: Bool = false
     var isSubstitution: Bool = false
     var isCancelled: Bool = false
+    /// Počet spojených vyučovacích hodin. Dvouhodinovka má 2.
+    var lessonCount: Int = 1
+    /// Jednotlivé hodiny uvnitř spojeného bloku. Mezi nimi jsou přestávky.
+    var lessonSpans: [TimelineSlot] = []
 
     var slot: TimelineSlot {
         TimelineSlot(startMinute: startMinute, endMinute: endMinute)

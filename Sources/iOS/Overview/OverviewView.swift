@@ -23,7 +23,10 @@ struct OverviewView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         summaryRow
-                        TimelineView(.periodic(from: .now, by: 30)) { context in
+                        TimelineView(.animation(
+                            minimumInterval: 0.5,
+                            paused: reduceMotion || !DayMath.isSameDay(selectedDate, .now)
+                        )) { context in
                             timeline(now: context.date)
                         }
                     }

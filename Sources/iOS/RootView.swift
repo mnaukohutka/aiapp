@@ -185,7 +185,10 @@ struct RootView: View {
                 .padding(.trailing, 18)
                 .padding(.bottom, 96)
                 .transition(
-                    .opacity.combined(with: .offset(y: 140)).combined(with: .scale(scale: 0.94, anchor: .bottomTrailing))
+                    .asymmetric(
+                        insertion: .move(edge: .bottom).combined(with: .opacity),
+                        removal: .opacity.combined(with: .scale(scale: 0.94, anchor: .bottomTrailing))
+                    )
                 )
         }
     }

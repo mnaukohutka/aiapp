@@ -159,7 +159,11 @@ struct LessonDetailView: View {
 
             HStack(spacing: 6) {
                 if let period = item.period {
-                    chip("\(period). hodina", icon: "clock")
+                    let lastPeriod = period + max(1, item.lessonCount) - 1
+                    chip(
+                        lastPeriod > period ? "\(period).–\(lastPeriod). hodina" : "\(period). hodina",
+                        icon: "clock"
+                    )
                 }
                 if item.isSubstitution {
                     chip("Suplování", icon: "person.fill")

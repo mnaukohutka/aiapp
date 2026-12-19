@@ -12,13 +12,22 @@ struct DayTimeline: View {
     let fill: DayFill
     var onSelect: ((DayItem) -> Void)? = nil
 
+    /// Identita pro animaci. Zůstává stejná, i když se předmět přesune na jinou
+    /// hodinu nebo se z něj stane dvouhodinovka, takže se prvek na ose přeskupí
+    /// místo přebliknutí.
+    private struct ShownItem: Identifiable, Equatable {
+        let id: String
+        let item: DayItem
+    }
+
     var body: some View {
-        let shown = Self.merged(items)
-        let layout = TimelineLayout(slots: shown.map(\.slot))
-        let fills = progress(for: layout, items: shown)
+        let shown = Self.identified(LessonMerge.merged(items))
+        let layout = TimelineLayout(slots: shown.map(\.item.slot))
+        let fills = progress(for: layout, items: shown.map(\.item))
 
         VStack(spacing: 0) {
-            ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
+                let item = entry.item
                 VStack(spacing: 0) {
                     TimelineRow(
                         item: item,
@@ -34,7 +43,7 @@ struct DayTimeline: View {
                             isDashed: layout.isDashedGap(index),
                             isThin: item.isCancelled,
                             from: Color.osa(item.colorName),
-                            to: Color.osa(shown[index + 1].colorName),
+                            to: Color.osa(shown[index + 1].item.colorName),
                             fill: fills.gapFill[index]
                         )
                         .frame(height: layout.gapHeights[index])
@@ -46,29 +55,22 @@ struct DayTimeline: View {
         .animation(.snappy(duration: 0.45), value: shown)
     }
 
-    /// Dvě stejné hodiny hned po sobě ve stejné místnosti se na ose spojí v jeden blok.
-    static func merged(_ items: [DayItem]) -> [DayItem] {
-        var result: [DayItem] = []
-        for item in items {
-            if let last = result.last,
-               last.kind == .lesson, item.kind == .lesson,
-               !last.isCancelled, !item.isCancelled,
-               last.colorName == item.colorName,
-               last.subtitle == item.subtitle,
-               last.iconName == item.iconName,
-               let previous = last.period, let next = item.period,
-               next == previous + 1,
-               last.endMinute == item.startMinute {
-                var joined = last
-                joined.endMinute = item.endMinute
-                joined.hasExam = last.hasExam || item.hasExam
-                joined.hasHomework = last.hasHomework || item.hasHomework
-                result[result.count - 1] = joined
-            } else {
-                result.append(item)
+    /// Stejný předmět (nebo událost) dostane napříč dny stejnou identitu.
+    /// Pořadí výskytu rozliší předmět, který je v jednom dni vícekrát.
+    private static func identified(_ items: [DayItem]) -> [ShownItem] {
+        var counts: [String: Int] = [:]
+        return items.map { item in
+            let base: String
+            switch item.kind {
+            case .lesson:
+                base = "lesson-\(Palette.normalized(item.colorName))"
+            case .event:
+                base = "event-\(Palette.normalized(item.title))"
             }
+            let occurrence = counts[base, default: 0]
+            counts[base] = occurrence + 1
+            return ShownItem(id: "\(base)-\(occurrence)", item: item)
         }
-        return result
     }
 
     private func progress(for layout: TimelineLayout, items: [DayItem]) -> TimelineProgress {
@@ -102,7 +104,8 @@ struct TimelineRow: View {
                 iconName: item.iconName,
                 fill: fill,
                 height: height,
-                isCancelled: item.isCancelled
+                isCancelled: item.isCancelled,
+                breakRanges: breakRanges
             )
             .frame(width: TimelineMetrics.railWidth, height: height)
 
@@ -128,6 +131,7 @@ struct TimelineRow: View {
                 Text("\(DayMath.timeString(item.startMinute))–\(DayMath.timeString(item.endMinute))")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.tertiary)
+                    .contentTransition(.numericText())
                 HStack(spacing: 6) {
                     if item.hasExam {
                         StatusIcon(systemName: "exclamationmark.circle.fill", tint: .osaExam, label: "Písemka")
@@ -149,6 +153,18 @@ struct TimelineRow: View {
         .accessibilityHint(action == nil ? "" : "Otevře detail předmětu.")
     }
 
+    /// Přestávky uvnitř spojeného bloku, převedené na 0...1 průběh uzlu.
+    private var breakRanges: [ClosedRange<Double>] {
+        let spans = item.lessonSpans
+        guard spans.count > 1 else { return [] }
+        let total = Double(max(1, item.endMinute - item.startMinute))
+        return zip(spans, spans.dropFirst()).compactMap { pair in
+            let start = Double(pair.0.endMinute - item.startMinute) / total
+            let end = Double(pair.1.startMinute - item.startMinute) / total
+            return end > start ? start...end : nil
+        }
+    }
+
     private var accessibilityLabel: String {
         var parts = [
             "\(DayMath.timeString(item.startMinute)) až \(DayMath.timeString(item.endMinute))",
@@ -159,6 +175,7 @@ struct TimelineRow: View {
         if item.hasHomework { parts.append("domácí úkol") }
         if item.isSubstitution { parts.append("suplování") }
         if item.isCancelled { parts.append("hodina odpadá") }
+        if item.lessonCount > 1 { parts.append("\(item.lessonCount) spojené hodiny") }
         return parts.joined(separator: ", ")
     }
 }
@@ -170,17 +187,17 @@ struct TimelineNode: View {
     let fill: Double
     let height: CGFloat
     let isCancelled: Bool
+    /// Přestávky uvnitř dvouhodinovky, kde se tečky spojí do jedné.
+    var breakRanges: [ClosedRange<Double>] = []
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var isOval: Bool { height > TimelineMetrics.ovalThreshold }
     private var invertedColor: Color { colorScheme == .dark ? .black : .white }
     private var filledHeight: CGFloat { CGFloat(max(0, min(1, fill))) * height }
 
-    private var shape: AnyShape {
-        isOval ? AnyShape(Capsule(style: .continuous)) : AnyShape(Circle())
-    }
+    /// Vždy kapsle: kruh se tak při změně dne plynule natáhne v ovál.
+    private var shape: Capsule { Capsule(style: .continuous) }
 
     var body: some View {
         ZStack {
@@ -202,10 +219,11 @@ struct TimelineNode: View {
             }
         }
         .overlay {
-            if fill > 0.03, fill < 0.97 {
+            if fill > 0.001, fill < 0.999 {
                 presenceDots
             }
         }
+        .animation(reduceMotion ? nil : .linear(duration: 0.5), value: fill)
         .animation(.easeInOut(duration: 0.45), value: color)
     }
 
@@ -221,23 +239,38 @@ struct TimelineNode: View {
             let ratio = offset / radiusY
             let halfWidth = radiusX * (1 - ratio * ratio).squareRoot()
             let y = height / 2 + offset
+            // O přestávce se dvě tečky stáhnou do středu a splynou v jednu.
+            let merge = mergeFactor(at: fill)
+            let dotOffset = halfWidth * (1 - merge)
 
             ZStack {
                 Path { path in
-                    path.move(to: CGPoint(x: width / 2 - halfWidth, y: y))
-                    path.addLine(to: CGPoint(x: width / 2 + halfWidth, y: y))
+                    path.move(to: CGPoint(x: width / 2 - dotOffset, y: y))
+                    path.addLine(to: CGPoint(x: width / 2 + dotOffset, y: y))
                 }
                 .stroke(.white.opacity(0.8), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
 
                 PresenceDot(color: color)
-                    .position(x: width / 2 - halfWidth, y: y)
+                    .position(x: width / 2 - dotOffset, y: y)
                 PresenceDot(color: color)
-                    .position(x: width / 2 + halfWidth, y: y)
+                    .position(x: width / 2 + dotOffset, y: y)
+                    .opacity(1 - merge)
             }
             .shadow(color: color.opacity(0.85), radius: 4)
-            .animation(reduceMotion ? nil : .linear(duration: 6), value: filledHeight)
+            .animation(reduceMotion ? nil : .linear(duration: 0.5), value: filledHeight)
         }
         .allowsHitTesting(false)
+    }
+
+    /// 0 mimo přestávku, 1 uprostřed přestávky.
+    private func mergeFactor(at fill: Double) -> Double {
+        for range in breakRanges where range.contains(fill) {
+            let length = range.upperBound - range.lowerBound
+            guard length > 0 else { return 1 }
+            let position = (fill - range.lowerBound) / length
+            return sin(.pi * position)
+        }
+        return 0
     }
 
     private func icon(color: Color, opacity: Double) -> some View {
