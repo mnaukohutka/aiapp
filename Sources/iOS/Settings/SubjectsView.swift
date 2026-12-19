@@ -160,6 +160,7 @@ struct SubjectEditor: View {
             }
 
             let previousName = subject?.name
+            let previousShort = subject?.shortName
             try FormSave.perform(context) {
                 let target = subject ?? Subject(name: trimmed)
                 if subject == nil { context.insert(target) }
@@ -169,7 +170,8 @@ struct SubjectEditor: View {
                 target.teacherShort = teacherShort
                 target.room = room
                 target.iconName = iconName
-                if let subject, let previousName, previousName != trimmed {
+                if let subject, let previousName,
+                   previousName != trimmed || previousShort != shortName {
                     try DataMigration.renameSubject(
                         subject,
                         from: previousName,

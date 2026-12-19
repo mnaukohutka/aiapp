@@ -111,6 +111,7 @@ struct RootView: View {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 Task {
+                    FocusService.shared.tick()
                     await NotificationScheduler.shared.refreshAuthorization()
                     DataRefresh.afterChange(context: context, settings: settings)
                 }

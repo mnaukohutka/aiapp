@@ -8,6 +8,7 @@ enum FormSaveError: LocalizedError {
     case invalidTimeRange
     case duplicateSubject(String)
     case duplicatePeriod(Int)
+    case usedBellPeriod(Int)
     case overlappingLesson(String)
     case saveFailed(String)
 
@@ -25,6 +26,8 @@ enum FormSaveError: LocalizedError {
             return "Předmět „\(name)“ už existuje. Zvol jiný název."
         case .duplicatePeriod(let period):
             return "Hodina \(period) už má nastavený čas zvonění."
+        case .usedBellPeriod(let period):
+            return "Hodinu \(period) používá rozvrh, suplování, písemka nebo úkol. Nejdřív změň číslo u těchto záznamů, nebo zvonění nech být."
         case .overlappingLesson(let detail):
             return "Tato hodina koliduje s jinou hodinou v rozvrhu: \(detail)."
         case .saveFailed(let message):

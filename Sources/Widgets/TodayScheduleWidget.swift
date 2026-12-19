@@ -22,9 +22,18 @@ struct TodayScheduleProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayScheduleEntry>) -> Void) {
         let now = Date.now
-        let entry = TodayScheduleEntry(date: now, data: WidgetData.load(now: now))
+        let data = WidgetData.load(now: now)
+        var entries = [TodayScheduleEntry(date: now, data: data)]
+        for offset in 1...6 {
+            guard let date = DayMath.calendar.date(
+                byAdding: .day,
+                value: offset,
+                to: DayMath.startOfDay(now)
+            ) else { continue }
+            entries.append(TodayScheduleEntry(date: date, data: data))
+        }
         let next = Calendar.current.date(byAdding: .minute, value: 15, to: now) ?? now.addingTimeInterval(900)
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        completion(Timeline(entries: entries, policy: .after(next)))
     }
 }
 
@@ -56,8 +65,10 @@ struct TodayScheduleWidgetView: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: TodayScheduleEntry
 
-    private var lessons: [WidgetLesson] { entry.data.lessons }
-    private var isStale: Bool { entry.data.isStale(at: entry.date) }
+    private var day: WidgetDay? { entry.data.day(for: entry.date) }
+    private var lessons: [WidgetLesson] { day?.lessons ?? entry.data.lessons }
+    private var holidayName: String? { day?.holidayName ?? entry.data.holidayName }
+    private var isStale: Bool { !entry.data.hasDay(entry.date) }
 
     var body: some View {
         switch family {
@@ -80,7 +91,7 @@ struct TodayScheduleWidgetView: View {
 
     private var inlineText: String {
         if isStale { return "Data nejsou aktuální" }
-        if let holiday = entry.data.holidayName { return holiday }
+        if let holiday = holidayName { return holiday }
         guard let first = lessons.first else { return "Dnes volno" }
         return "\(first.time) \(first.title)"
     }
@@ -94,7 +105,7 @@ struct TodayScheduleWidgetView: View {
                         .font(.title3)
                     Text("Aktualizuj")
                         .font(.system(size: 9, weight: .semibold))
-                } else if let holiday = entry.data.holidayName {
+                } else if let holiday = holidayName {
                     Image(systemName: "sun.max.fill")
                         .font(.title3)
                     Text(holiday)
@@ -119,7 +130,7 @@ struct TodayScheduleWidgetView: View {
 
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(isStale ? "Data nejsou aktuální" : entry.data.holidayName ?? "Dnes")
+            Text(isStale ? "Data nejsou aktuální" : holidayName ?? "Dnes")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
             if isStale {
@@ -159,9 +170,9 @@ struct TodayScheduleWidgetView: View {
                 if entry.data.isEmptyDataset {
                     WidgetEmptyHint(compact: true)
                 } else {
-                    Text(entry.data.holidayName ?? "Volný den")
+                    Text(holidayName ?? "Volný den")
                         .font(.subheadline.weight(.semibold))
-                    Text(entry.data.holidayName == nil ? "Žádné hodiny." : "Prázdniny, žádné hodiny.")
+                    Text(holidayName == nil ? "Žádné hodiny." : "Prázdniny, žádné hodiny.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -185,7 +196,7 @@ struct TodayScheduleWidgetView: View {
                 if entry.data.isEmptyDataset {
                     WidgetEmptyHint(compact: true)
                 } else {
-                    Text(entry.data.holidayName ?? "Volný den")
+                    Text(holidayName ?? "Volný den")
                         .font(.headline)
                     Text("Žádné hodiny.")
                         .font(.caption)
@@ -211,7 +222,7 @@ struct TodayScheduleWidgetView: View {
                 if entry.data.isEmptyDataset {
                     WidgetEmptyHint(compact: false)
                 } else {
-                    Text(entry.data.holidayName ?? "Volný den")
+                    Text(holidayName ?? "Volný den")
                         .font(.title3.weight(.semibold))
                     Text("Žádné hodiny.")
                         .font(.subheadline)
@@ -250,7 +261,7 @@ struct TodayScheduleWidgetView: View {
 
     private var header: some View {
         HStack {
-            Text(isStale ? "Data nejsou aktuální" : entry.data.holidayName ?? "Dnes")
+            Text(isStale ? "Data nejsou aktuální" : holidayName ?? "Dnes")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(isStale ? Color.osaHomework : Color.secondary)
                 .lineLimit(1)

@@ -15,6 +15,14 @@ struct WidgetLesson: Identifiable, Codable, Equatable {
     var isCancelled: Bool
 }
 
+struct WidgetDay: Identifiable, Codable, Equatable {
+    var date: Date
+    var lessons: [WidgetLesson]
+    var holidayName: String?
+
+    var id: Date { date }
+}
+
 struct WidgetTask: Identifiable, Codable, Equatable {
     enum Kind: String, Codable {
         case exam
@@ -29,6 +37,10 @@ struct WidgetTask: Identifiable, Codable, Equatable {
     var timeLabel: String
     var colorHex: String
     var sortDate: Date
+
+    func label(at now: Date) -> String {
+        DayMath.relativeLabel(for: sortDate, now: now)
+    }
 }
 
 struct WidgetData: Codable, Equatable {
@@ -38,12 +50,26 @@ struct WidgetData: Codable, Equatable {
     var generatedAt: Date = .now
     /// Data přišla ze sdíleného snímku, ne z vlastní databáze widgetu.
     var fromSnapshot: Bool = false
+    /// Snímek na několik dní dopředu. Widget si z něj vybere aktuální den.
+    var days: [WidgetDay] = []
 
     var hasContent: Bool { !lessons.isEmpty || !tasks.isEmpty }
 
     /// Snímek z jiného dne se nesmí vydávat za dnešní data.
     func isStale(at date: Date = .now) -> Bool {
         !DayMath.isSameDay(generatedAt, date)
+    }
+
+    func hasDay(_ date: Date) -> Bool {
+        day(for: date) != nil
+    }
+
+    func day(for date: Date) -> WidgetDay? {
+        if let match = days.first(where: { DayMath.isSameDay($0.date, date) }) {
+            return match
+        }
+        guard days.isEmpty, DayMath.isSameDay(generatedAt, date) else { return nil }
+        return WidgetDay(date: generatedAt, lessons: lessons, holidayName: holidayName)
     }
 
     /// Žádná data vůbec — widget nedostal snímek a jeho databáze je prázdná.
@@ -60,13 +86,15 @@ struct WidgetData: Codable, Equatable {
         tasks: [WidgetTask] = [],
         holidayName: String? = nil,
         generatedAt: Date = .now,
-        fromSnapshot: Bool = false
+        fromSnapshot: Bool = false,
+        days: [WidgetDay] = []
     ) {
         self.lessons = lessons
         self.tasks = tasks
         self.holidayName = holidayName
         self.generatedAt = generatedAt
         self.fromSnapshot = fromSnapshot
+        self.days = days
     }
 
     init(from decoder: Decoder) throws {
@@ -76,6 +104,7 @@ struct WidgetData: Codable, Equatable {
         holidayName = try container.decodeIfPresent(String.self, forKey: .holidayName)
         generatedAt = try container.decodeIfPresent(Date.self, forKey: .generatedAt) ?? .distantPast
         fromSnapshot = try container.decodeIfPresent(Bool.self, forKey: .fromSnapshot) ?? false
+        days = try container.decodeIfPresent([WidgetDay].self, forKey: .days) ?? []
     }
 
     /// Přečte poslední snímek. Když chybí, zkusí databázi (např. první spuštění).
@@ -121,35 +150,40 @@ struct WidgetData: Codable, Equatable {
 
         let bellMap = bells.reduce(into: [Int: BellSlot]()) { $0[$1.period] = $1.slot }
         let today = DayMath.startOfDay(now)
-        let holiday = HolidayCalendar.range(on: today, in: holidays.map(\.range))
+        let shortNames = SettingsStore.shared.useShortNames
 
-        let items = DayPlanner.items(
-            for: today,
-            bells: bells.map(\.slot),
-            lessons: entries.map(\.planned),
-            substitutions: substitutions.map(\.planned),
-            exams: exams.map(\.planned),
-            homework: homework.map(\.planned),
-            events: events.map(\.planned),
-            useShortNames: SettingsStore.shared.useShortNames,
-            holiday: holiday
-        )
-
-        let lessons = items
-            .filter { $0.kind == .lesson && !$0.isConflict }
-            .map { item in
-                WidgetLesson(
-                    id: item.id,
-                    title: item.title,
-                    subtitle: item.subtitle,
-                    iconName: item.iconName,
-                    colorHex: Palette.color(for: item.colorName).hex,
-                    time: DayMath.timeString(item.startMinute),
-                    hasExam: item.hasExam,
-                    hasHomework: item.hasHomework,
-                    isCancelled: item.isCancelled
-                )
-            }
+        var days: [WidgetDay] = []
+        for offset in 0..<7 {
+            let date = DayMath.day(offset: offset, from: now)
+            let holiday = HolidayCalendar.range(on: date, in: holidays.map(\.range))
+            let items = DayPlanner.items(
+                for: date,
+                bells: bells.map(\.slot),
+                lessons: entries.map(\.planned),
+                substitutions: substitutions.map(\.planned),
+                exams: exams.map(\.planned),
+                homework: homework.map(\.planned),
+                events: events.map(\.planned),
+                useShortNames: shortNames,
+                holiday: holiday
+            )
+            let lessons = items
+                .filter { $0.kind == .lesson && !$0.isConflict }
+                .map { item in
+                    WidgetLesson(
+                        id: item.id,
+                        title: item.title,
+                        subtitle: item.subtitle,
+                        iconName: item.iconName,
+                        colorHex: Palette.color(for: item.colorName).hex,
+                        time: DayMath.timeString(item.startMinute),
+                        hasExam: item.hasExam,
+                        hasHomework: item.hasHomework,
+                        isCancelled: item.isCancelled
+                    )
+                }
+            days.append(WidgetDay(date: date, lessons: lessons, holidayName: holiday?.name))
+        }
 
         var tasks: [WidgetTask] = []
         for exam in exams where DayMath.startOfDay(exam.date) >= today {
@@ -182,11 +216,13 @@ struct WidgetData: Codable, Equatable {
         }
         tasks.sort { $0.sortDate < $1.sortDate }
 
+        let todayData = days.first
         return WidgetData(
-            lessons: lessons,
-            tasks: Array(tasks.prefix(8)),
-            holidayName: holiday?.name,
-            generatedAt: now
+            lessons: todayData?.lessons ?? [],
+            tasks: Array(tasks.prefix(20)),
+            holidayName: todayData?.holidayName,
+            generatedAt: now,
+            days: days
         )
     }
 }

@@ -21,9 +21,18 @@ struct TasksProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TasksEntry>) -> Void) {
         let now = Date.now
-        let entry = TasksEntry(date: now, data: WidgetData.load(now: now))
+        let data = WidgetData.load(now: now)
+        var entries = [TasksEntry(date: now, data: data)]
+        for offset in 1...6 {
+            guard let date = DayMath.calendar.date(
+                byAdding: .day,
+                value: offset,
+                to: DayMath.startOfDay(now)
+            ) else { continue }
+            entries.append(TasksEntry(date: date, data: data))
+        }
         let next = Calendar.current.date(byAdding: .minute, value: 30, to: now) ?? now.addingTimeInterval(1800)
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        completion(Timeline(entries: entries, policy: .after(next)))
     }
 }
 
@@ -55,8 +64,10 @@ struct TasksWidgetView: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: TasksEntry
 
-    private var tasks: [WidgetTask] { entry.data.tasks }
-    private var isStale: Bool { entry.data.isStale(at: entry.date) }
+    private var tasks: [WidgetTask] {
+        entry.data.tasks.filter { $0.sortDate >= DayMath.startOfDay(entry.date) }
+    }
+    private var isStale: Bool { !entry.data.hasDay(entry.date) }
 
     private var limit: Int {
         switch family {
@@ -89,21 +100,31 @@ struct TasksWidgetView: View {
         if isStale { return "Data nejsou aktuální" }
         guard let first = tasks.first else { return "Nic naplánováno" }
         let prefix = first.kind == .exam ? "Písemka" : "Úkol"
-        return "\(prefix): \(first.subject) · \(first.dateLabel)"
+        return "\(prefix): \(first.subject) · \(first.label(at: entry.date))"
     }
 
     private var circular: some View {
         ZStack {
             AccessoryWidgetBackground()
-            VStack(spacing: 0) {
-                Image(systemName: "checklist")
-                    .font(.caption2)
-                Text("\(tasks.count)")
-                    .font(.title3.weight(.bold))
-                Text("položek")
-                    .font(.system(size: 8))
+            if isStale {
+                VStack(spacing: 1) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.title3)
+                    Text("Aktualizuj")
+                        .font(.system(size: 9, weight: .semibold))
+                }
+                .widgetAccentable()
+            } else {
+                VStack(spacing: 0) {
+                    Image(systemName: "checklist")
+                        .font(.caption2)
+                    Text("\(tasks.count)")
+                        .font(.title3.weight(.bold))
+                    Text("položek")
+                        .font(.system(size: 8))
+                }
+                .widgetAccentable()
             }
-            .widgetAccentable()
         }
     }
 
@@ -129,7 +150,7 @@ struct TasksWidgetView: View {
                             .font(.caption.weight(.semibold))
                             .lineLimit(1)
                         Spacer(minLength: 0)
-                        Text(task.dateLabel)
+                        Text(task.label(at: entry.date))
                             .font(.system(size: 9))
                             .foregroundStyle(.secondary)
                     }
@@ -231,7 +252,7 @@ struct TasksWidgetView: View {
                 }
             }
             Spacer(minLength: 0)
-            Text(task.timeLabel.isEmpty ? task.dateLabel : "\(task.dateLabel) \(task.timeLabel)")
+            Text(task.timeLabel.isEmpty ? task.label(at: entry.date) : "\(task.label(at: entry.date)) \(task.timeLabel)")
                 .font(.system(size: 9))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)

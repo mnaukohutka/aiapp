@@ -5,6 +5,7 @@ import SwiftData
 struct LessonDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @Environment(SettingsStore.self) private var settings
     @Query private var exams: [Exam]
     @Query private var homework: [Homework]
     @Query private var substitutions: [Substitution]
@@ -23,6 +24,8 @@ struct LessonDetailView: View {
         case substitution
         case editExam(Exam)
         case editEvent(EventItem)
+        case focusExam(Exam)
+        case focusHomework(Homework)
 
         var id: String {
             switch self {
@@ -31,6 +34,8 @@ struct LessonDetailView: View {
             case .newHomework: return "new-homework"
             case .editExam(let exam): return "edit-\(String(describing: exam.persistentModelID))"
             case .editEvent(let event): return "event-\(String(describing: event.persistentModelID))"
+            case .focusExam(let exam): return "focus-\(String(describing: exam.persistentModelID))"
+            case .focusHomework(let task): return "focus-\(String(describing: task.persistentModelID))"
             }
         }
     }
@@ -105,6 +110,18 @@ struct LessonDetailView: View {
                 ExamForm(exam: exam)
             case .editEvent(let event):
                 EventForm(event: event)
+            case .focusExam(let exam):
+                FocusSessionSheet(
+                    kind: .study,
+                    title: exam.topic.isEmpty ? exam.subjectName : exam.topic,
+                    settings: settings
+                )
+            case .focusHomework(let task):
+                FocusSessionSheet(
+                    kind: .focus,
+                    title: task.note.isEmpty ? task.subjectName : task.note,
+                    settings: settings
+                )
             case .substitution:
                 SubstitutionForm(
                     prefillDate: date,
@@ -316,31 +333,44 @@ struct LessonDetailView: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(dayExams) { exam in
-                    Button {
-                        sheet = .editExam(exam)
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "exclamationmark.circle.fill")
-                                .foregroundStyle(Color.osaExam)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(exam.topic.isEmpty ? "Písemka" : exam.topic)
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(.primary)
-                                    .lineLimit(2)
-                                Text(timeLabel(for: exam.period))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        Button {
+                            sheet = .editExam(exam)
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "exclamationmark.circle.fill")
+                                    .foregroundStyle(Color.osaExam)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(exam.topic.isEmpty ? "Písemka" : exam.topic)
+                                        .font(.subheadline.weight(.medium))
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(2)
+                                    Text(timeLabel(for: exam.period))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
                             }
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
                         }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .osaCard(cornerRadius: 14)
+                        .buttonStyle(.plain)
+
+                        Button {
+                            sheet = .focusExam(exam)
+                        } label: {
+                            Image(systemName: "brain.head.profile")
+                                .font(.title3)
+                                .foregroundStyle(Color.accentColor)
+                                .padding(8)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Spustit režim učení")
                     }
-                    .buttonStyle(.plain)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .osaCard(cornerRadius: 14)
                 }
             }
         }
@@ -380,6 +410,15 @@ struct LessonDetailView: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
+                        Button {
+                            sheet = .focusHomework(task)
+                        } label: {
+                            Image(systemName: "timer")
+                                .font(.title3)
+                                .foregroundStyle(Color.accentColor)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Spustit režim soustředění")
                         Button {
                             let willBeDone = !task.isDone
                             withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {

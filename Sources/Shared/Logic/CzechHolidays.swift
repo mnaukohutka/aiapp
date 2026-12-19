@@ -162,28 +162,37 @@ enum CzechHolidays {
         return result
     }
 
-    /// Podzimní prázdniny. Pro rok 2026 jsou podle MŠMT 29.–30. října;
-    /// ostatní roky používají dosavadní rozpis 27.–29. října.
+    /// Ověřené termíny podzimních prázdnin podle MŠMT.
+    private static let autumnRanges: [Int: (startMonth: Int, startDay: Int, endMonth: Int, endDay: Int)] = [
+        2025: (10, 27, 10, 29),
+        2026: (10, 29, 10, 30),
+        2027: (10, 27, 10, 29)
+    ]
+
+    /// Ověřené konce vánočních prázdnin. Klíč je rok v prosinci.
+    private static let christmasEnds: [Int: (year: Int, month: Int, day: Int)] = [
+        2025: (2026, 1, 4),
+        2026: (2027, 1, 3),
+        2027: (2028, 1, 2)
+    ]
+
+    /// Podzimní prázdniny. Pro ověřené roky používáme termíny MŠMT.
     static func autumnBreak(_ year: Int) -> Entry {
-        if year == 2026 {
-            return Entry(
-                name: "Podzimní prázdniny",
-                iconName: "leaf.fill",
-                start: day(year, 10, 29),
-                end: day(year, 10, 30)
-            )
-        }
+        let range = autumnRanges[year] ?? (10, 27, 10, 29)
         return Entry(
             name: "Podzimní prázdniny",
             iconName: "leaf.fill",
-            start: day(year, 10, 27),
-            end: day(year, 10, 29)
+            start: day(year, range.startMonth, range.startDay),
+            end: day(year, range.endMonth, range.endDay)
         )
     }
 
-    /// Vánoční prázdniny končí dnem před prvním pondělím po 1. lednu.
-    /// Pro školní rok 2026/2027 to je 3. ledna 2027.
+    /// Vánoční prázdniny. Pro ověřené roky používáme termíny MŠMT;
+    /// u ostatních let jde o odhad podle prvního pondělí v lednu.
     static func christmasEnd(_ year: Int) -> Date {
+        if let known = christmasEnds[year] {
+            return day(known.year, known.month, known.day)
+        }
         let january = day(year + 1, 1, 2)
         let monday = nextMonday(onOrAfter: january)
         return calendar.date(byAdding: .day, value: -1, to: monday) ?? january

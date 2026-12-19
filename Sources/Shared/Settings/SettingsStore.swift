@@ -108,6 +108,30 @@ struct NotificationPreferences: Codable, Equatable {
     }
 }
 
+struct FocusPreferences: Codable, Equatable {
+    /// Rodičovský výběr aplikací a kategorií pro Screen Time.
+    var selectionData: Data?
+    var studyMinutes: Int = 25
+    var focusMinutes: Int = 25
+
+    init(
+        selectionData: Data? = nil,
+        studyMinutes: Int = 25,
+        focusMinutes: Int = 25
+    ) {
+        self.selectionData = selectionData
+        self.studyMinutes = studyMinutes
+        self.focusMinutes = focusMinutes
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        selectionData = try container.decodeIfPresent(Data.self, forKey: .selectionData)
+        studyMinutes = try container.decodeIfPresent(Int.self, forKey: .studyMinutes) ?? 25
+        focusMinutes = try container.decodeIfPresent(Int.self, forKey: .focusMinutes) ?? 25
+    }
+}
+
 struct SettingsState: Codable, Equatable {
     var accentHex: String = "#0091FF"
     var useShortNames: Bool = false
@@ -117,6 +141,7 @@ struct SettingsState: Codable, Equatable {
     /// Trvalé bydliště. Prázdniny se počítají jen pro Česko.
     var residence: String = ""
     var autoHolidays: Bool = true
+    var focus: FocusPreferences = FocusPreferences()
 
     init() {}
 
@@ -130,6 +155,7 @@ struct SettingsState: Codable, Equatable {
             ?? NotificationPreferences()
         residence = try container.decodeIfPresent(String.self, forKey: .residence) ?? ""
         autoHolidays = try container.decodeIfPresent(Bool.self, forKey: .autoHolidays) ?? true
+        focus = try container.decodeIfPresent(FocusPreferences.self, forKey: .focus) ?? FocusPreferences()
     }
 }
 
@@ -174,6 +200,7 @@ final class SettingsStore {
     var didFinishOnboarding: Bool { state.didFinishOnboarding }
     var residence: String { state.residence }
     var autoHolidays: Bool { state.autoHolidays }
+    var focus: FocusPreferences { state.focus }
 
     func setAccent(_ hex: String) {
         update { $0.accentHex = hex }
@@ -204,6 +231,14 @@ final class SettingsStore {
             var preferences = state.notifications
             mutate(&preferences)
             state.notifications = preferences
+        }
+    }
+
+    func updateFocus(_ mutate: (inout FocusPreferences) -> Void) {
+        update { state in
+            var preferences = state.focus
+            mutate(&preferences)
+            state.focus = preferences
         }
     }
 }

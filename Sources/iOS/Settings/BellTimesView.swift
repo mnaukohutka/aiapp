@@ -86,6 +86,10 @@ struct BellEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query(sort: \BellTime.period) private var bells: [BellTime]
+    @Query private var entries: [TimetableEntry]
+    @Query private var substitutions: [Substitution]
+    @Query private var exams: [Exam]
+    @Query private var homework: [Homework]
 
     let bell: BellTime?
 
@@ -149,6 +153,13 @@ struct BellEditorSheet: View {
         endMinute = bell.endMinute
     }
 
+    private func isUsed(_ period: Int) -> Bool {
+        entries.contains { $0.period == period }
+            || substitutions.contains { $0.period == period }
+            || exams.contains { $0.period == period }
+            || homework.contains { $0.period == period }
+    }
+
     private func save() {
         guard isValid else { return }
 
@@ -158,6 +169,10 @@ struct BellEditorSheet: View {
                 return candidate.period == period
             }) {
                 throw FormSaveError.duplicatePeriod(period)
+            }
+
+            if let bell, period != bell.period, isUsed(bell.period) {
+                throw FormSaveError.usedBellPeriod(bell.period)
             }
 
             try FormSave.perform(context) {

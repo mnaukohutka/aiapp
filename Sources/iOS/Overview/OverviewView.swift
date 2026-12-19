@@ -18,6 +18,9 @@ struct OverviewView: View {
     @State private var selectedDate = DayMath.startOfDay(.now)
     @State private var detailItem: DayItem?
     @State private var selectedItemID: String?
+    @AppStorage("osa.greeting.lastShownDay") private var lastGreetingDay = ""
+    @State private var greetingExpanded = false
+    @State private var greetingTask: Task<Void, Never>?
 
     var body: some View {
         NavigationStack {
@@ -34,6 +37,7 @@ struct OverviewView: View {
                                 timelineColumn(maxWidth: 640, wide: true)
                             }
                             .scrollIndicators(.hidden)
+                            .simultaneousGesture(dismissGreetingGesture)
 
                             Divider()
                                 .opacity(0.4)
@@ -50,6 +54,7 @@ struct OverviewView: View {
                             timelineColumn(maxWidth: 860, wide: false)
                         }
                         .scrollIndicators(.hidden)
+                        .simultaneousGesture(dismissGreetingGesture)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -60,9 +65,47 @@ struct OverviewView: View {
         .sheet(item: $detailItem) { item in
             LessonDetailView(item: item, date: selectedDate, colors: subjectColors)
         }
+        .onAppear(perform: prepareGreeting)
+        .onDisappear {
+            greetingTask?.cancel()
+            if greetingExpanded { lastGreetingDay = todayKey }
+        }
         .onChange(of: selectedDate) { _, _ in
             selectedItemID = nil
             detailItem = nil
+            collapseGreeting()
+        }
+    }
+
+    private var dismissGreetingGesture: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { _ in collapseGreeting() }
+    }
+
+    private var todayKey: String {
+        String(Int(DayMath.startOfDay(.now).timeIntervalSince1970))
+    }
+
+    private func prepareGreeting() {
+        guard lastGreetingDay != todayKey else {
+            greetingExpanded = false
+            return
+        }
+        greetingExpanded = true
+        greetingTask?.cancel()
+        greetingTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            collapseGreeting()
+        }
+    }
+
+    private func collapseGreeting() {
+        lastGreetingDay = todayKey
+        guard greetingExpanded else { return }
+        greetingTask?.cancel()
+        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .easeInOut(duration: 0.3)) {
+            greetingExpanded = false
         }
     }
 
@@ -71,7 +114,7 @@ struct OverviewView: View {
             summaryRow
             TimelineView(.animation(
                 minimumInterval: 60,
-                paused: reduceMotion || !DayMath.isSameDay(selectedDate, .now)
+                paused: !DayMath.isSameDay(selectedDate, .now)
             )) { context in
                 timeline(now: context.date, wide: wide)
             }
@@ -85,12 +128,15 @@ struct OverviewView: View {
 
     private var header: some View {
         VStack(spacing: 0) {
-            GreetingView(
-                date: selectedDate,
-                title: greetingTitle,
-                note: greetingNote,
-                tint: Color(palette: settings.accent)
-            )
+            if greetingExpanded {
+                GreetingView(
+                    date: selectedDate,
+                    title: greetingTitle,
+                    note: greetingNote,
+                    tint: Color(palette: settings.accent)
+                )
+                .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            }
             DayStrip(
                 selectedDate: $selectedDate,
                 examDays: examDays,
@@ -101,24 +147,28 @@ struct OverviewView: View {
         }
         .frame(maxWidth: 860)
         .frame(maxWidth: .infinity)
+        .clipped()
+    }
+
+    private var daySummary: DaySummary {
+        DaySummary(
+            date: selectedDate,
+            lessonCount: dayItems.filter {
+                $0.kind == .lesson && !$0.isConflict && !$0.isCancelled
+            }.count,
+            examCount: exams.filter { DayMath.isSameDay($0.date, selectedDate) }.count,
+            homeworkCount: homework.filter {
+                !$0.isDone && DayMath.isSameDay($0.dueDate, selectedDate)
+            }.count,
+            eventCount: dayItems.filter { $0.kind == .event }.count,
+            holidayName: selectedHoliday?.name
+        )
     }
 
     private var greetingTitle: String {
         if selectedHoliday != nil { return "Volno" }
-        let active = dayItems.filter { $0.kind == .lesson && !$0.isConflict && !$0.isCancelled }
-        let examCount = dayItems.filter(\.hasExam).count
-        let eventCount = dayItems.filter { $0.kind == .event }.count
-        if active.isEmpty {
-            if examCount > 0 {
-                return examCount == 1 ? "Písemka mimo rozvrh" : "\(examCount) písemky mimo rozvrh"
-            }
-            if eventCount > 0 {
-                return eventCount == 1 ? "Dnes jedna událost" : "Dnes \(eventCount) události"
-            }
+        guard daySummary.hasContent else {
             return DayMath.isSameDay(selectedDate, .now) ? "Dneska čistý štít" : "Volný den"
-        }
-        if examCount > 0 {
-            return examCount == 1 ? "Dnes jedna písemka" : "Dnes \(examCount) písemky"
         }
         let hour = DayMath.calendar.component(.hour, from: .now)
         if DayMath.weekday(of: selectedDate) == 5, hour >= 12 { return "Páteční odpoledne" }
@@ -130,19 +180,7 @@ struct OverviewView: View {
     }
 
     private var greetingNote: String? {
-        if let holiday = selectedHoliday { return holiday.name }
-        let active = dayItems.filter { $0.kind == .lesson && !$0.isConflict && !$0.isCancelled }
-        let examCount = dayItems.filter(\.hasExam).count
-        let homeworkCount = dayItems.filter(\.hasHomework).count
-        let eventCount = dayItems.filter { $0.kind == .event }.count
-        var parts: [String] = []
-        if examCount > 0 { parts.append(examCount == 1 ? "1 písemka" : "\(examCount) písemky") }
-        if homeworkCount > 0 { parts.append(homeworkCount == 1 ? "1 úkol" : "\(homeworkCount) úkoly") }
-        if parts.isEmpty, !active.isEmpty {
-            parts.append(active.count == 1 ? "1 hodina" : "\(active.count) hodin")
-        }
-        if eventCount > 0 { parts.append(eventCount == 1 ? "1 událost" : "\(eventCount) události") }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        daySummary.line
     }
 
     private var summaryRow: some View {
@@ -517,19 +555,7 @@ struct OverviewView: View {
     }
 
     private var dayStatusText: String {
-        let lessons = dayItems.filter {
-            $0.kind == .lesson && !$0.isCancelled && !$0.isConflict
-        }.count
-        let exams = dayItems.filter(\.hasExam).count
-        let homework = dayItems.filter(\.hasHomework).count
-        let events = dayItems.filter { $0.kind == .event }.count
-        guard lessons > 0 || exams > 0 || homework > 0 || events > 0 else { return "Volný den" }
-        var parts: [String] = []
-        if lessons > 0 { parts.append("\(lessons) hodin") }
-        if exams > 0 { parts.append("\(exams) pís.") }
-        if homework > 0 { parts.append("\(homework) úkolů") }
-        if events > 0 { parts.append("\(events) událostí") }
-        return parts.joined(separator: " · ")
+        daySummary.status
     }
 
     private var selectedHoliday: HolidayRange? {
@@ -607,17 +633,11 @@ struct GreetingView: View {
                     .font(.system(.largeTitle, design: .rounded, weight: .bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                HStack(spacing: 6) {
-                    Text("\(DayMath.weekdayLong(DayMath.weekday(of: date))) \(DayMath.dayNumber(date))")
-                    if let note {
-                        Text("·")
-                        Text(note)
-                            .foregroundStyle(Color.secondary.opacity(0.9))
-                    }
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                Text(note ?? "\(DayMath.weekdayLong(DayMath.weekday(of: date))) \(DayMath.dayNumber(date))")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .offset(y: appeared ? 0 : 6)
             .opacity(appeared ? 1 : 0)

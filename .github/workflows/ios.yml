@@ -14,7 +14,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     env:
-      IPA_NAME: Osa-0.6.2.1.ipa
+      IPA_NAME: Osa-0.7.0.ipa
 
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +31,9 @@ jobs:
 
       - name: Vygenerovat Xcode projekt
         run: xcodegen generate
+
+      - name: Spustit logické testy
+        run: ./scripts/test_logic.sh
 
       - name: Archivovat aplikaci
         run: |

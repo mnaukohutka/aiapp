@@ -32,8 +32,12 @@ final class StoreHealth {
     static let shared = StoreHealth()
 
     private(set) var mode: StoreMode = .ready
-    private(set) var issue: StoreIssue?
+    private(set) var storageIssue: StoreIssue?
+    private(set) var notice: StoreIssue?
     private(set) var lastError: String?
+
+    /// Trvalý stav úložiště má přednost před běžnou provozní chybou.
+    var issue: StoreIssue? { storageIssue ?? notice }
 
     private init() {}
 
@@ -43,21 +47,21 @@ final class StoreHealth {
 
         switch mode {
         case .ready:
-            issue = nil
+            storageIssue = nil
         case .fallback:
-            issue = StoreIssue(
+            storageIssue = StoreIssue(
                 title: "Náhradní lokální úložiště",
                 message: "Původní data se nepodařilo otevřít a nemusejí zde být dostupná. Zkontroluj volné místo a oprávnění.",
                 isCritical: false
             )
         case .memory:
-            issue = StoreIssue(
+            storageIssue = StoreIssue(
                 title: "Data se neukládají",
                 message: "Databázi se nepodařilo otevřít. Aplikace běží v dočasném režimu a po zavření se změny ztratí.",
                 isCritical: true
             )
         case .unavailable:
-            issue = StoreIssue(
+            storageIssue = StoreIssue(
                 title: "Úložiště není dostupné",
                 message: "Databázi se nepodařilo otevřít ani v dočasném režimu. Restartuj aplikaci nebo zkontroluj volné místo.",
                 isCritical: true
@@ -66,18 +70,20 @@ final class StoreHealth {
     }
 
     func clear() {
-        issue = nil
+        guard storageIssue?.isCritical != true else { return }
+        storageIssue = nil
+        notice = nil
     }
 
     func report(title: String, message: String, critical: Bool = false) {
         let next = StoreIssue(title: title, message: message, isCritical: critical)
         if Thread.isMainThread {
             lastError = message
-            issue = next
+            notice = next
         } else {
             DispatchQueue.main.async { [weak self] in
                 self?.lastError = message
-                self?.issue = next
+                self?.notice = next
             }
         }
     }

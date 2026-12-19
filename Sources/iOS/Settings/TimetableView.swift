@@ -362,7 +362,7 @@ struct LessonEditor: View {
         let newWeeks = max(1, resolvedWeeks)
         let candidateAnchor = DayMath.startOfWeek(candidate.anchorDate)
         let newAnchor = DayMath.startOfWeek(anchorDate)
-        guard cyclesOverlap(
+        guard LessonCycle.overlaps(
             newAnchor: newAnchor,
             newWeeks: newWeeks,
             candidateAnchor: candidateAnchor,
@@ -376,41 +376,4 @@ struct LessonEditor: View {
             < min(candidateBell.endMinute, newBell.endMinute)
     }
 
-    private func cyclesOverlap(
-        newAnchor: Date,
-        newWeeks: Int,
-        candidateAnchor: Date,
-        candidateWeeks: Int
-    ) -> Bool {
-        let cycle = leastCommonMultiple(newWeeks, candidateWeeks)
-        let start = max(newAnchor, candidateAnchor)
-        for offset in 0..<cycle {
-            guard let date = DayMath.calendar.date(byAdding: .weekOfYear, value: offset, to: start) else {
-                continue
-            }
-            if occurs(anchor: newAnchor, weeks: newWeeks, on: date),
-               occurs(anchor: candidateAnchor, weeks: candidateWeeks, on: date) {
-                return true
-            }
-        }
-        return false
-    }
-
-    private func occurs(anchor: Date, weeks: Int, on date: Date) -> Bool {
-        let index = DayMath.weekIndex(from: anchor, to: date)
-        return index >= 0 && index % weeks == 0
-    }
-
-    private func leastCommonMultiple(_ lhs: Int, _ rhs: Int) -> Int {
-        lhs / greatestCommonDivisor(lhs, rhs) * rhs
-    }
-
-    private func greatestCommonDivisor(_ lhs: Int, _ rhs: Int) -> Int {
-        var a = abs(lhs)
-        var b = abs(rhs)
-        while b != 0 {
-            (a, b) = (b, a % b)
-        }
-        return max(1, a)
-    }
 }

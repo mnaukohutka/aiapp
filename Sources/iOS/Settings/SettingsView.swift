@@ -114,6 +114,14 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Soustředění") {
+                    NavigationLink {
+                        FocusSettingsView()
+                    } label: {
+                        Label("Režim učení", systemImage: "brain.head.profile")
+                    }
+                }
+
                 Section {
                     LabeledContent("Sdílené úložiště") {
                         Text(WidgetBridge.isSharedStorageAvailable ? "zapnuté" : "chybí")

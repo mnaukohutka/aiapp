@@ -10,7 +10,8 @@ plynule vybarvuje podle aktuálního času.
 ## Co aplikace umí
 
 - **Přehled** – denní časová osa, přepínač dnů se zeleným dneškem, červenými
-  písemkami a oranžovými úkoly, úvodní pozdrav.
+  písemkami a oranžovými úkoly a úvodní pozdrav, který se po chvíli sbalí a
+  uvolní místo rozvrhu.
 - **Detail hodiny** – klepnutí na hodinu na ose otevře detail předmětu: učitel,
   místnost, pořadí hodiny a seznam písemek i úkolů k danému dni. Odsud lze
   písemku nebo úkol rovnou přidat s předvyplněným předmětem, datem i hodinou.
@@ -18,19 +19,22 @@ plynule vybarvuje podle aktuálního času.
   odškrtávání úkolů.
 - **Nastavení** – časy zvonění, předměty, vyučovací hodiny s periodicitou,
   prázdniny a volno, zkratky, akcentová barva, akce pro dlouhé podržení,
-  notifikace.
+  notifikace a režim učení se Screen Time.
 - **Tlačítko +** – sedí na úrovni nativní lišty záložek. Krátké klepnutí otevře
   nabídku (Suplování, Domácí úkol, Písemka, Událost), dlouhé podržení rovnou
   spustí zvolenou akci.
 - **Našeptávání** – formuláře nabízejí dřívější témata písemek a zadání úkolů
   u stejného předmětu a u vybraného předmětu rovnou ukážou učitele a místnost.
 - **Widgety** – Dnešní rozvrh a Písemky a úkoly se aktualizují po každé změně
-  dat (sdílený JSON snímek v app group) a podporují všechny velikosti: malý,
-  střední, velký, extra velký na iPadu a kruhový, obdélníkový i řádkový náhled
-  na zamykací obrazovce.
+  dat (sdílený JSON snímek v app group), nesou snímek na sedm dní dopředu a
+  podporují všechny velikosti: malý, střední, velký, extra velký na iPadu a
+  kruhový, obdélníkový i řádkový náhled na zamykací obrazovce.
 - **iPad** – rozhraní se přizpůsobí šířce: postranní lišta místo spodní lišty
   záložek, časová osa zůstává v čitelné šířce, widgety mají extra velkou mřížku.
 - **Apple Watch** – aktuální a následující hodina, dnešní program.
+- **Režim učení a soustředění** – u písemky lze spustit učení, u úkolu
+  soustředění. V nastavení vybereš aplikace přes Screen Time, Osa je na zvolenou
+  dobu zablokuje a po skončení sama odblokuje.
 
 ## Živá Osa
 

@@ -19,6 +19,7 @@ enum PlanFilter: String, CaseIterable, Identifiable {
 
 struct PlanView: View {
     @Environment(\.modelContext) private var context
+    @Environment(SettingsStore.self) private var settings
     @Environment(StoreHealth.self) private var storeHealth
     @Query(sort: \Exam.date) private var exams: [Exam]
     @Query(sort: \Homework.dueDate) private var homework: [Homework]
@@ -29,6 +30,8 @@ struct PlanView: View {
         case editHomework(Homework)
         case addExam
         case addHomework
+        case focusExam(Exam)
+        case focusHomework(Homework)
 
         var id: String {
             switch self {
@@ -36,6 +39,8 @@ struct PlanView: View {
             case .editHomework(let task): return "homework-\(task.uuid.uuidString)"
             case .addExam: return "add-exam"
             case .addHomework: return "add-homework"
+            case .focusExam(let exam): return "focus-exam-\(exam.uuid.uuidString)"
+            case .focusHomework(let task): return "focus-homework-\(task.uuid.uuidString)"
             }
         }
     }
@@ -164,6 +169,18 @@ struct PlanView: View {
                 case .editHomework(let task): HomeworkForm(homework: task)
                 case .addExam: ExamForm()
                 case .addHomework: HomeworkForm()
+                case .focusExam(let exam):
+                    FocusSessionSheet(
+                        kind: .study,
+                        title: exam.topic.isEmpty ? exam.subjectName : exam.topic,
+                        settings: settings
+                    )
+                case .focusHomework(let task):
+                    FocusSessionSheet(
+                        kind: .focus,
+                        title: task.note.isEmpty ? task.subjectName : task.note,
+                        settings: settings
+                    )
                 }
             }
             .alert("Nepodařilo se uložit", isPresented: $showsError) {
@@ -223,6 +240,14 @@ struct PlanView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .swipeActions(edge: .leading) {
+            Button {
+                sheet = .focusExam(exam)
+            } label: {
+                Label("Učit se", systemImage: "brain.head.profile")
+            }
+            .tint(.blue)
+        }
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 save { context.delete(exam) }
@@ -282,6 +307,14 @@ struct PlanView: View {
         }
         .contentShape(.rect)
         .onTapGesture { sheet = .editHomework(task) }
+        .swipeActions(edge: .leading) {
+            Button {
+                sheet = .focusHomework(task)
+            } label: {
+                Label("Soustředit se", systemImage: "timer")
+            }
+            .tint(.blue)
+        }
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 save { context.delete(task) }
