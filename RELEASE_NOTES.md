@@ -1,38 +1,39 @@
-# Osa 0.6.1.2 — dvouhodinovky přes přestávku a plynulejší osa
+# Osa 0.6.1.3 — výraznější barvy předmětů a Přehled na iPadu
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
-## Dvouhodinovky
+## Barvy předmětů
 
-Když jsou za sebou dvě stejné hodiny ve stejné místnosti, spojí se na ose
-do jednoho bloku i přes přestávku. Čas se vypíše celý (třeba 8:00–9:40)
-a písemka nebo úkol z kterékoli z nich blok označí.
+Automatická paleta má teď 48 odstínů rozložených po celém barevném kruhu.
+Předměty, které dřív vycházely skoro stejně — třeba Němčina, Chemie a Zeměpis —
+mají výrazně odlišné barvy.
 
-Uvnitř bloku zůstávají dvě tečky přítomnosti. O přestávce se stáhnou
-do středu a splynou v jednu; na začátku druhé hodiny se zase rozdělí.
+Při kreslení Přehledu se navíc barvy pro daný den porovnají. Když by dva
+předměty vyšly podobně, druhý dostane vzdálenější odstín. Stejná barva se
+použije i v detailu hodiny.
 
-## Přepnutí dne přeskládá osu
+## iPad na šířku
+
+Na širokém iPadu se Přehled rozdělí na dvě části:
+
+- vlevo zůstává osa dne,
+- vpravo je detail vybrané hodiny a seznam nadcházejících písemek a úkolů.
+
+Klepnutím na hodinu v ose se hodina vybere. Šipka v kartě otevře plný detail.
+Na iPhonu a v úzkém okně zůstává jednosloupcový pohled.
+
+## Dvouhodinovky a tečky
+
+Dvě stejné hodiny za sebou se spojí do jednoho bloku i přes přestávku.
+Uvnitř bloku zůstávají dvě tečky přítomnosti; o přestávce se stáhnou
+do středu a splynou v jednu, na začátku druhé hodiny se zase rozdělí.
+
+Tečky kloužou po obvodu hodiny nebo události a plynule reagují na přítomnost.
+
+## Přepnutí dne
 
 Osa se jen neprolne. Prvky si drží identitu podle předmětu, takže se posouvají,
-roztahují a smršťují. Když se předmět v jiném dni přesune na jinou hodinu,
-prvek se přesune s ním. Ikona se překlopí, text se přelije a barva přejde.
-Co na dni chybí, zmizí; co přibylo, se objeví.
-
-## Tečky přítomnosti
-
-Uvnitř hodiny nebo události jsou dvě tečky, každá na jedné straně obvodu.
-Plynule kloužou dolů s přítomností a pulzují stejně jako jediná tečka
-na spojnicích. Na přestávce uvnitř dvouhodinovky se spojí do jedné.
-
-## Nabídka plus
-
-Vysouvá se zdola, jednotlivé akce naskakují po sobě s rostoucí viditelností.
-
-## Pozadí
-
-Barevný přeliv na Přehledu se pomalu vlní: tři světelné skvrny mají různou
-fázi, rychlost i dosah, ale zůstávají u horního okraje. Barvy se drží podle
-denní doby.
+roztahují a smršťují. Co na dni chybí, zmizí; co přibylo, se objeví.
 
 ## Známá omezení
 

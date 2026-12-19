@@ -13,6 +13,7 @@ struct LessonDetailView: View {
 
     let item: DayItem
     let date: Date
+    var colors: [String: PaletteColor] = [:]
 
     @State private var sheet: DetailSheet?
 
@@ -34,7 +35,12 @@ struct LessonDetailView: View {
         }
     }
 
-    private var color: Color { Color.osa(item.colorName) }
+    private var color: Color {
+        if let palette = colors[Palette.normalized(item.colorName)] {
+            return Color(palette: palette)
+        }
+        return Color.osa(item.colorName)
+    }
 
     private var dayExams: [Exam] {
         let normalized = Palette.normalized(item.colorName)

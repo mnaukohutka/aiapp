@@ -4,7 +4,10 @@ import SwiftData
 struct OverviewView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Query(sort: \BellTime.period) private var bells: [BellTime]
+    @Query private var subjects: [Subject]
     @Query private var lessons: [TimetableEntry]
     @Query private var substitutions: [Substitution]
     @Query private var exams: [Exam]
@@ -15,37 +18,72 @@ struct OverviewView: View {
     @State private var selectedDate = DayMath.startOfDay(.now)
     @State private var showGreeting = true
     @State private var detailItem: DayItem?
+    @State private var selectedItemID: String?
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                header
-                ScrollView {
-                    VStack(spacing: 0) {
-                        summaryRow
-                        TimelineView(.animation(
-                            minimumInterval: 0.5,
-                            paused: reduceMotion || !DayMath.isSameDay(selectedDate, .now)
-                        )) { context in
-                            timeline(now: context.date)
+            GeometryReader { proxy in
+                let wide = horizontalSizeClass == .regular
+                    && verticalSizeClass == .regular
+                    && proxy.size.width >= 900
+                    && proxy.size.width > proxy.size.height
+                VStack(spacing: 0) {
+                    header
+                    if wide {
+                        HStack(alignment: .top, spacing: 0) {
+                            ScrollView {
+                                timelineColumn(maxWidth: 640, wide: true)
+                            }
+                            .scrollIndicators(.hidden)
+
+                            Divider()
+                                .opacity(0.4)
+
+                            ScrollView {
+                                sidebar
+                            }
+                            .scrollIndicators(.hidden)
+                            .frame(width: min(420, proxy.size.width * 0.38))
                         }
+                        .frame(maxWidth: 1100, maxHeight: .infinity)
+                    } else {
+                        ScrollView {
+                            timelineColumn(maxWidth: 860, wide: false)
+                        }
+                        .scrollIndicators(.hidden)
                     }
-                    .frame(maxWidth: 860)
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, 28)
                 }
-                .scrollIndicators(.hidden)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(AmbientBackground())
+                .toolbar(.hidden, for: .navigationBar)
             }
-            .background(AmbientBackground())
-            .toolbar(.hidden, for: .navigationBar)
         }
         .sheet(item: $detailItem) { item in
-            LessonDetailView(item: item, date: selectedDate)
+            LessonDetailView(item: item, date: selectedDate, colors: subjectColors)
+        }
+        .onChange(of: selectedDate) { _, _ in
+            selectedItemID = nil
+            detailItem = nil
         }
         .task {
             try? await Task.sleep(for: .seconds(3.2))
             withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { showGreeting = false }
         }
+    }
+
+    private func timelineColumn(maxWidth: CGFloat, wide: Bool) -> some View {
+        VStack(spacing: 0) {
+            summaryRow
+            TimelineView(.animation(
+                minimumInterval: 0.5,
+                paused: reduceMotion || !DayMath.isSameDay(selectedDate, .now)
+            )) { context in
+                timeline(now: context.date, wide: wide)
+            }
+        }
+        .frame(maxWidth: maxWidth)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 28)
     }
 
     // MARK: - Hlavička
@@ -103,7 +141,7 @@ struct OverviewView: View {
     }
 
     @ViewBuilder
-    private func timeline(now: Date) -> some View {
+    private func timeline(now: Date, wide: Bool) -> some View {
         let items = dayItems
         if items.isEmpty {
             EmptyDayView(date: selectedDate, holiday: selectedHoliday)
@@ -111,11 +149,273 @@ struct OverviewView: View {
                 .padding(.horizontal, 20)
         } else {
             VStack(spacing: 0) {
-                DayTimeline(items: items, fill: fillState(now: now), onSelect: { detailItem = $0 })
+                DayTimeline(
+                    items: items,
+                    fill: fillState(now: now),
+                    colors: subjectColors,
+                    selectedID: wide ? selectedItemID : nil,
+                    onSelect: { item in
+                        if wide {
+                            withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
+                                selectedItemID = selectedItemID == item.id ? nil : item.id
+                            }
+                        } else {
+                            detailItem = item
+                        }
+                    }
+                )
                 freedomFooter(now: now)
             }
             .padding(.leading, 14)
             .padding(.trailing, 20)
+        }
+    }
+
+    // MARK: - iPad sidebar
+
+    private var subjectColors: [String: PaletteColor] {
+        Palette.contrastingColors(for: subjects.map(\.name))
+    }
+
+    private func tint(for name: String) -> Color {
+        Color(palette: subjectColors[Palette.normalized(name)] ?? Palette.color(for: name))
+    }
+
+    private var selectedDayItem: DayItem? {
+        guard let selectedItemID else { return nil }
+        return dayItems.first { $0.id == selectedItemID }
+    }
+
+    @ViewBuilder
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if let item = selectedDayItem {
+                selectedLessonCard(item)
+            } else {
+                selectionHint
+            }
+            upcomingCard
+        }
+        .frame(maxWidth: 420)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 28)
+    }
+
+    private var selectionHint: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Vybraná hodina", systemImage: "hand.tap")
+                .font(.headline)
+            Text("Klepni na hodinu v ose a tady se ukáže její detail.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .osaCard()
+    }
+
+    private func selectedLessonCard(_ item: DayItem) -> some View {
+        let color = tint(for: item.colorName)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: item.iconName)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(color)
+                    .frame(width: 44, height: 44)
+                    .background(color.opacity(0.15), in: .circle)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.title)
+                        .font(.headline)
+                        .lineLimit(2)
+                    Text("\(DayMath.timeString(item.startMinute))–\(DayMath.timeString(item.endMinute))")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    if !item.subtitle.isEmpty {
+                        Text(item.subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 0)
+
+                Button {
+                    detailItem = item
+                } label: {
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 30, height: 30)
+                        .background(Color.osaFill, in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Otevřít detail")
+            }
+
+            HStack(spacing: 6) {
+                if let period = item.period {
+                    let lastPeriod = period + max(1, item.lessonCount) - 1
+                    chip(
+                        lastPeriod > period ? "\(period).–\(lastPeriod). hodina" : "\(period). hodina",
+                        icon: "clock"
+                    )
+                }
+                if item.hasExam {
+                    chip("Písemka", icon: "exclamationmark.circle.fill", tint: .osaExam)
+                }
+                if item.hasHomework {
+                    chip("Úkol", icon: "clock.fill", tint: .osaHomework)
+                }
+                if item.isSubstitution {
+                    chip("Suplování", icon: "person.fill")
+                }
+                if item.isCancelled {
+                    chip("Odpadá", icon: "xmark.circle")
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .osaCard()
+    }
+
+    private func chip(_ text: String, icon: String, tint: Color = .secondary) -> some View {
+        Label(text, systemImage: icon)
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color.osaFill, in: .capsule)
+    }
+
+    private var upcomingCard: some View {
+        let visible = Array(upcomingTasks.prefix(6))
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Písemky a úkoly")
+                    .font(.headline)
+                Spacer()
+                if !upcomingTasks.isEmpty {
+                    Text("\(upcomingTasks.count)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if upcomingTasks.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.osaToday)
+                    Text("Na nejbližší dny nic nečeká.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 4)
+            } else {
+                ForEach(Array(visible.enumerated()), id: \.element.id) { index, task in
+                    upcomingRow(task)
+                    if index < visible.count - 1 {
+                        Divider().opacity(0.5)
+                    }
+                }
+                if upcomingTasks.count > visible.count {
+                    Text("a další \(upcomingTasks.count - visible.count)…")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .osaCard()
+    }
+
+    private func upcomingRow(_ task: SidebarTask) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: task.kind == .exam ? "exclamationmark.circle.fill" : "clock.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(task.kind == .exam ? Color.osaExam : Color.osaHomework)
+                .frame(width: 30, height: 30)
+                .background(Color.osaFill, in: .circle)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(task.subjectName)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Text(task.detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 6)
+
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(DayMath.relativeLabel(for: task.date))
+                    .font(.caption.weight(.medium))
+                Text(periodLabel(task.period))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func periodLabel(_ period: Int) -> String {
+        if let bell = bells.first(where: { $0.period == period }) {
+            return DayMath.timeString(bell.startMinute)
+        }
+        return "\(period). hodina"
+    }
+
+    private struct SidebarTask: Identifiable {
+        enum Kind: String {
+            case exam
+            case homework
+        }
+
+        let id: String
+        let kind: Kind
+        let subjectName: String
+        let detail: String
+        let date: Date
+        let period: Int
+    }
+
+    private var upcomingTasks: [SidebarTask] {
+        let start = DayMath.startOfDay(selectedDate)
+        guard let end = DayMath.calendar.date(byAdding: .day, value: 8, to: start) else { return [] }
+
+        var tasks: [SidebarTask] = []
+        for exam in exams where exam.date >= start && exam.date < end {
+            tasks.append(SidebarTask(
+                id: "exam-\(exam.persistentModelID)",
+                kind: .exam,
+                subjectName: exam.subjectName,
+                detail: exam.topic.isEmpty ? "Písemka" : exam.topic,
+                date: exam.date,
+                period: exam.period
+            ))
+        }
+        for item in homework where !item.isDone && item.dueDate >= start && item.dueDate < end {
+            tasks.append(SidebarTask(
+                id: "homework-\(item.persistentModelID)",
+                kind: .homework,
+                subjectName: item.subjectName,
+                detail: item.note.isEmpty ? "Domácí úkol" : item.note,
+                date: item.dueDate,
+                period: item.period
+            ))
+        }
+
+        return tasks.sorted { lhs, rhs in
+            if !DayMath.isSameDay(lhs.date, rhs.date) { return lhs.date < rhs.date }
+            if lhs.kind != rhs.kind { return lhs.kind == .exam }
+            return lhs.period < rhs.period
         }
     }
 

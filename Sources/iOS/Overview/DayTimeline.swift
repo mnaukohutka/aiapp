@@ -10,6 +10,8 @@ enum DayFill: Equatable {
 struct DayTimeline: View {
     let items: [DayItem]
     let fill: DayFill
+    var colors: [String: PaletteColor] = [:]
+    var selectedID: String? = nil
     var onSelect: ((DayItem) -> Void)? = nil
 
     /// Identita pro animaci. Zůstává stejná, i když se předmět přesune na jinou
@@ -24,6 +26,9 @@ struct DayTimeline: View {
         let shown = Self.identified(LessonMerge.merged(items))
         let layout = TimelineLayout(slots: shown.map(\.item.slot))
         let fills = progress(for: layout, items: shown.map(\.item))
+        let resolvedColors = colors.isEmpty
+            ? Palette.contrastingColors(for: shown.map(\.item.colorName))
+            : colors
 
         VStack(spacing: 0) {
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
@@ -33,6 +38,8 @@ struct DayTimeline: View {
                         item: item,
                         height: layout.nodeHeights[index],
                         fill: fills.nodeFill[index],
+                        color: color(for: item, in: resolvedColors),
+                        isSelected: item.id == selectedID,
                         action: onSelect.map { handler in { handler(item) } }
                     )
                     .frame(height: layout.nodeHeights[index])
@@ -42,8 +49,8 @@ struct DayTimeline: View {
                             height: layout.gapHeights[index],
                             isDashed: layout.isDashedGap(index),
                             isThin: item.isCancelled,
-                            from: Color.osa(item.colorName),
-                            to: Color.osa(shown[index + 1].item.colorName),
+                            from: color(for: item, in: resolvedColors),
+                            to: color(for: shown[index + 1].item, in: resolvedColors),
                             fill: fills.gapFill[index]
                         )
                         .frame(height: layout.gapHeights[index])
@@ -53,6 +60,11 @@ struct DayTimeline: View {
             }
         }
         .animation(.snappy(duration: 0.45), value: shown)
+    }
+
+    /// Barva předmětu z kontrastní palety dne.
+    private func color(for item: DayItem, in colors: [String: PaletteColor]) -> Color {
+        Color(palette: colors[Palette.normalized(item.colorName)] ?? Palette.color(for: item.colorName))
     }
 
     /// Stejný předmět (nebo událost) dostane napříč dny stejnou identitu.
@@ -95,12 +107,14 @@ struct TimelineRow: View {
     let item: DayItem
     let height: CGFloat
     let fill: Double
+    let color: Color
+    var isSelected: Bool = false
     var action: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 14) {
             TimelineNode(
-                color: Color.osa(item.colorName),
+                color: color,
                 iconName: item.iconName,
                 fill: fill,
                 height: height,
@@ -145,6 +159,10 @@ struct TimelineRow: View {
                 }
             }
         }
+        .background(
+            isSelected ? color.opacity(0.12) : Color.clear,
+            in: .rect(cornerRadius: 12)
+        )
         .contentShape(.rect)
         .onTapGesture { action?() }
         .accessibilityElement(children: .ignore)
