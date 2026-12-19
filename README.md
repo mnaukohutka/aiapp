@@ -69,20 +69,21 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-0.7.0.1.ipa
+make ipa       # zabalí archiv do build/Osa-0.7.0.2.ipa
 make focus-ipa # varianta s povoleným Screen Time (vyžaduje Family Controls)
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v0.7.0.1` obsahuje nepodepsané `Osa-0.7.0.1.ipa`. Takové IPA
+Release `v0.7.0.2` obsahuje nepodepsané `Osa-0.7.0.2.ipa`. Takové IPA
 nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.
 
 Výchozí build `Osa` **neobsahuje** Family Controls entitlement ani rozšíření
-DeviceActivity. Režim učení se v něm vůbec nezobrazí, takže běžný sideload
-funguje stejně jako dřív. Pro Screen Time je potřeba samostatný build:
+DeviceActivity. Režim učení je v něm vidět, ale místo spuštění vysvětlí, že je
+potřeba build `OsaFocus`; běžný sideload tak funguje stejně jako dřív. Pro
+skutečné Screen Time je potřeba samostatný build:
 
 ```bash
 make focus-ipa   # schéma OsaFocus

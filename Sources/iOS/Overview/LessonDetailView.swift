@@ -24,6 +24,7 @@ struct LessonDetailView: View {
         case substitution
         case editExam(Exam)
         case editEvent(EventItem)
+        case focusUnavailable
         #if FOCUS_MODE
         case focusExam(Exam)
         case focusHomework(Homework)
@@ -36,6 +37,7 @@ struct LessonDetailView: View {
             case .newHomework: return "new-homework"
             case .editExam(let exam): return "edit-\(String(describing: exam.persistentModelID))"
             case .editEvent(let event): return "event-\(String(describing: event.persistentModelID))"
+            case .focusUnavailable: return "focus-unavailable"
             #if FOCUS_MODE
             case .focusExam(let exam): return "focus-\(String(describing: exam.persistentModelID))"
             case .focusHomework(let task): return "focus-\(String(describing: task.persistentModelID))"
@@ -114,6 +116,8 @@ struct LessonDetailView: View {
                 ExamForm(exam: exam)
             case .editEvent(let event):
                 EventForm(event: event)
+            case .focusUnavailable:
+                FocusUnavailableSheet()
             #if FOCUS_MODE
             case .focusExam(let exam):
                 FocusSessionSheet(
@@ -374,6 +378,17 @@ struct LessonDetailView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Spustit režim učení")
+                        #else
+                        Button {
+                            sheet = .focusUnavailable
+                        } label: {
+                            Image(systemName: "brain.head.profile")
+                                .font(.title3)
+                                .foregroundStyle(Color.secondary)
+                                .padding(8)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Režim učení není v této verzi")
                         #endif
                     }
                     .padding(12)
@@ -428,6 +443,16 @@ struct LessonDetailView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Spustit režim soustředění")
+                        #else
+                        Button {
+                            sheet = .focusUnavailable
+                        } label: {
+                            Image(systemName: "timer")
+                                .font(.title3)
+                                .foregroundStyle(Color.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Režim učení není v této verzi")
                         #endif
                         Button {
                             let willBeDone = !task.isDone

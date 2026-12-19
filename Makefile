@@ -17,7 +17,7 @@ archive: project
 		CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
 
 ipa: archive
-	./scripts/build_ipa.sh build/Osa.xcarchive build/Osa-0.7.0.1.ipa
+	./scripts/build_ipa.sh build/Osa.xcarchive build/Osa-0.7.0.2.ipa
 
 focus-archive: project
 	xcodebuild -project $(PROJECT) -scheme $(FOCUS_SCHEME) -configuration Release \
@@ -25,7 +25,7 @@ focus-archive: project
 		CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
 
 focus-ipa: focus-archive
-	./scripts/build_ipa.sh build/OsaFocus.xcarchive build/OsaFocus-0.7.0.1.ipa
+	./scripts/build_ipa.sh build/OsaFocus.xcarchive build/OsaFocus-0.7.0.2.ipa
 
 clean:
 	rm -rf build

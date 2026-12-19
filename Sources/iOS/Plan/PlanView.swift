@@ -30,6 +30,7 @@ struct PlanView: View {
         case editHomework(Homework)
         case addExam
         case addHomework
+        case focusUnavailable
         #if FOCUS_MODE
         case focusExam(Exam)
         case focusHomework(Homework)
@@ -41,6 +42,7 @@ struct PlanView: View {
             case .editHomework(let task): return "homework-\(task.uuid.uuidString)"
             case .addExam: return "add-exam"
             case .addHomework: return "add-homework"
+            case .focusUnavailable: return "focus-unavailable"
             #if FOCUS_MODE
             case .focusExam(let exam): return "focus-exam-\(exam.uuid.uuidString)"
             case .focusHomework(let task): return "focus-homework-\(task.uuid.uuidString)"
@@ -173,6 +175,8 @@ struct PlanView: View {
                 case .editHomework(let task): HomeworkForm(homework: task)
                 case .addExam: ExamForm()
                 case .addHomework: HomeworkForm()
+                case .focusUnavailable:
+                    FocusUnavailableSheet()
                 #if FOCUS_MODE
                 case .focusExam(let exam):
                     FocusSessionSheet(
@@ -255,6 +259,15 @@ struct PlanView: View {
             }
             .tint(.blue)
         }
+        #else
+        .swipeActions(edge: .leading) {
+            Button {
+                sheet = .focusUnavailable
+            } label: {
+                Label("Učit se", systemImage: "brain.head.profile")
+            }
+            .tint(.blue)
+        }
         #endif
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
@@ -319,6 +332,15 @@ struct PlanView: View {
         .swipeActions(edge: .leading) {
             Button {
                 sheet = .focusHomework(task)
+            } label: {
+                Label("Soustředit se", systemImage: "timer")
+            }
+            .tint(.blue)
+        }
+        #else
+        .swipeActions(edge: .leading) {
+            Button {
+                sheet = .focusUnavailable
             } label: {
                 Label("Soustředit se", systemImage: "timer")
             }

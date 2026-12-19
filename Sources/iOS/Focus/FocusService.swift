@@ -36,7 +36,6 @@ enum FocusError: LocalizedError {
     case noApps
     case invalidDuration
     case crossesMidnight
-    case unavailable
     case schedulingFailed(String)
 
     var errorDescription: String? {
@@ -48,9 +47,7 @@ enum FocusError: LocalizedError {
         case .invalidDuration:
             return "Režim musí trvat alespoň 15 minut. Kratší interval Screen Time nepodporuje."
         case .crossesMidnight:
-            return "Režim musí skončit do půlnoci. Zvol kratší dobu."
-        case .unavailable:
-            return "Tato verze Osa není sestavená s oprávněním Screen Time. Použij build OsaFocus se schváleným Family Controls."
+            return "Režim musí skončit do půlnoci. Začni nejpozději 15 minut před půlnocí."
         case .schedulingFailed(let message):
             return "Režim se nepodařilo spustit. \(message)"
         }
@@ -70,12 +67,6 @@ final class FocusService {
     static let shared = FocusService()
     static let storeName = ManagedSettingsStore.Name("osa.focus.store")
     static let activityName = DeviceActivityName("osa.focus.activity")
-
-    #if FOCUS_MODE
-    static let isFocusBuild = true
-    #else
-    static let isFocusBuild = false
-    #endif
 
     private static let sessionKey = "osa.focus.session"
     private let defaults: UserDefaults
@@ -140,7 +131,6 @@ final class FocusService {
     }
 
     func start(kind: FocusKind, title: String, minutes: Int) async throws {
-        guard Self.isFocusBuild else { throw FocusError.unavailable }
         guard minutes >= FocusLimits.minimumMinutes else { throw FocusError.invalidDuration }
         if authorizationStatus != .approved {
             await requestAuthorization()

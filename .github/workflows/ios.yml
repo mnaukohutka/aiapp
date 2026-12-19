@@ -14,7 +14,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     env:
-      IPA_NAME: Osa-0.7.0.1.ipa
+      IPA_NAME: Osa-0.7.0.2.ipa
 
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +55,15 @@ jobs:
             archive \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             | tee build/focus-build.log | tail -n 250
+
+      - name: Ověřit Watch ve Focus buildu
+        run: grep -q "OsaFocus.app/Watch/OsaWatch.app" build/focus-build.log
+
+      - name: Ověřit widget kontrakty
+        run: |
+          grep -q "func label(at now: Date)" Sources/Shared/Logic/WidgetData.swift
+          grep -q "label(at: entry.date)" Sources/Widgets/TasksWidget.swift
+          grep -q "sortDate >= DayMath.startOfDay(entry.date)" Sources/Widgets/TasksWidget.swift
 
       - name: Zabalit IPA
         run: ./scripts/build_ipa.sh build/Osa.xcarchive "build/${IPA_NAME}"

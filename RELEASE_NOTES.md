@@ -1,45 +1,45 @@
-# Osa 0.7.0.1 — bezpečnější režim učení a dopilované uvítání
+# Osa 0.7.0.2 — režim učení je zase vidět
 
-Opravná verze k 0.7.0. Hlavní změna je, že běžný build už kvůli Screen Time
-neblokuje sideload a režim učení je dostupný jen v samostatném podepsaném
-buildu.
+Opravná verze k 0.7.0.1. Výchozí build už režim učení netají, ale zároveň kvůli
+němu nevyžaduje Family Controls entitlement.
 
-## Režim učení a Screen Time
-- Minimální délka relace je **15 minut**. Kratší interval DeviceActivity
-  odmítá jako `intervalTooShort`, takže už se nenabízí.
-- Výchozí délky se v nastavení i při spuštění automaticky zvednou na 15 minut.
-- Otevření nastavení režimu už požádá o Screen Time oprávnění, pokud ještě
-  nebylo uděleno.
-- Výchozí build `Osa` **neobsahuje** Family Controls entitlement ani rozšíření
-  DeviceActivity. Režim učení se v něm nezobrazí a sideload s běžným Apple ID
-  zůstává možný.
-- Režim učení je v samostatném schématu **OsaFocus**. To přidá entitlement
-  aplikaci i rozšíření a vyžaduje placený Apple Developer účet se schváleným
-  Family Controls oprávněním pro oba identifikátory.
-- `make focus-ipa` sestaví variantu s režimem učení.
-- Bez schváleného entitlementu se focus build nepodepíše; to je záměrné, aby
-  se nerozbil běžný build.
+## Režim učení
+- V Nastavení → Soustředění je vždy vidět **Režim učení**.
+- Ve výchozím buildu `Osa` se po otevření vysvětlí, že Screen Time vyžaduje
+  samostatný build `OsaFocus`; nic se tiše neskrývá.
+- V Plánu a v detailu písemky/úkolu jsou akce **Učit se** a **Soustředit se**
+  vidět i ve výchozím buildu. Otevřou stejné vysvětlení.
+- Build `OsaFocus` má plnou funkci: výběr aplikací, blokování a ukončení přes
+  DeviceActivity.
+- Odebrán mrtvý `isFocusBuild` a chyba `unavailable`, protože celý
+  `FocusService` se kompiluje jen s `FOCUS_MODE`.
 
-## Uvítání
-- Počáteční stav se nastaví už při vytvoření pohledu, takže při startu
-  neposkočí obsah.
-- Klepnutí kamkoli do přehledu uvítání sbalí, ne jen tažení.
-- Ikona písemky se řídí skutečným souhrnem, ne mrtvou větví v titulku.
-- „Páteční odpoledne“ se ukáže jen ve skutečný pátek, ne při prohlížení pátku
-  v jiný den.
+## Časování
+- Minimum zůstává 15 minut, maximum 180 minut.
+- Pokud by relace skončila po půlnoci, formulář to ukáže předem a tlačítko
+  **Spustit** se vypne. DeviceActivity interval přes půlnoc nepodporuje.
+- Po 23:45 už tedy režim nespustíš; je to vidět ve formuláři, ne až jako chyba.
 
-## Widgety a souhrn
-- Widgety používají `label(at:)` s datem vykreslené položky, takže popisky
-  „Dnes“ a „Zítra“ nezastarají po půlnoci.
-- Seznam úkolů se filtruje podle dne, pro který se widget vykresluje.
-- Sedmidenní okno zůstává; po sedmi dnech bez otevření aplikace widget ukáže
-  varování.
-- Souhrn dne a české tvary zůstávají společným zdrojem pro uvítání i stavový
-  text.
+## Ověření Watch
+- `OsaFocus` používá stejný `embed_watch_app.sh` jako běžný build.
+- CI log pro `OsaFocus` potvrzuje vložení do
+  `OsaFocus.app/Watch/OsaWatch.app`; skript název aplikace nepředpokládá.
+
+## Widgety
+- V 0.7.0.1 se widgety neměnily. Opravy přišly už v 0.7.0.
+- Ověřeno, že `TasksWidget` používá `label(at:)` s datem vykreslené položky a
+  filtruje úkoly podle `entry.date`, takže popisky „Dnes“ a „Zítra“ nezastarají
+  po půlnoci.
+- Sedmidenní okno a varování po jeho vypršení zůstávají.
+
+## Omezení
+- Když rozšíření DeviceActivity na konci intervalu selže, štít může zůstat do
+  dalšího otevření Osy. iOS nedává aplikaci spolehlivý budík pro přesné
+  ukončení na pozadí.
+- Skutečné Screen Time blokování je potřeba ověřit na zařízení s schváleným
+  Family Controls entitlementem pro aplikaci i rozšíření.
 
 ## Ověření
-- Logické testy střídání týdnů, prázdnin a českých tvarů běží v CI.
-- CI nově ověřuje i build `OsaFocus`, takže se kompiluje Screen Time varianta.
-- Před distribucí je potřeba na zařízení ověřit Screen Time se schváleným
-  Family Controls entitlementem, chování po uspání aplikace a instalaci
-  výchozího buildu přes sideload.
+- Logické testy střídání týdnů, prázdnin, českých tvarů a limitů režimu prošly.
+- CI archivuje výchozí `Osa` i `OsaFocus` a ověřuje, že se DeviceActivity
+  rozšíření vloží do focus buildu.

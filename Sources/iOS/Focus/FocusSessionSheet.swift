@@ -37,7 +37,12 @@ struct FocusSessionSheet: View {
                         LabeledContent("Délka", value: "\(minutes) min")
                     }
                 } footer: {
-                    Text("Vybrané aplikace se zablokují hned po spuštění a odblokují se po uplynutí doby.")
+                    if crossesMidnight {
+                        Text("Režim musí skončit do půlnoci. Zvol kratší dobu nebo ho spusť později.")
+                            .foregroundStyle(.orange)
+                    } else {
+                        Text("Vybrané aplikace se zablokují hned po spuštění a odblokují se po uplynutí doby.")
+                    }
                 }
 
                 if service.selectedAppCount == 0 {
@@ -57,7 +62,7 @@ struct FocusSessionSheet: View {
                     Button(isStarting ? "Spouštím…" : "Spustit") {
                         Task { await start() }
                     }
-                    .disabled(isStarting || service.selectedAppCount == 0)
+                    .disabled(isStarting || service.selectedAppCount == 0 || crossesMidnight)
                 }
             }
             .alert("Režim se nepodařilo spustit", isPresented: $showsError) {
@@ -66,6 +71,13 @@ struct FocusSessionSheet: View {
                 Text(errorMessage ?? "Zkus to znovu.")
             }
         }
+    }
+
+    private var crossesMidnight: Bool {
+        guard let end = DayMath.calendar.date(byAdding: .minute, value: minutes, to: .now) else {
+            return true
+        }
+        return !DayMath.calendar.isDate(.now, inSameDayAs: end)
     }
 
     private func start() async {
