@@ -505,3 +505,52 @@ struct OverviewView: View {
         return .minute(DayMath.minutesSinceMidnight(now))
     }
 }
+
+struct EmptyDayView: View {
+    let date: Date
+    var holiday: HolidayRange? = nil
+
+    private enum AddKind: String, Identifiable {
+        case exam, homework, event
+        var id: String { rawValue }
+    }
+
+    @State private var adding: AddKind?
+
+    private var title: String {
+        if let holiday { return holiday.name }
+        return DayMath.isSameDay(date, .now) ? "Dnes nic v plánu" : "Volný den"
+    }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: holiday?.iconName ?? "cup.and.saucer.fill")
+                .font(.system(.largeTitle, weight: .regular))
+                .foregroundStyle(.tertiary)
+            Text(title)
+                .font(.headline)
+            Text(holiday == nil ? "Žádné hodiny ani události. Užij si volno." : "Prázdniny. Žádné hodiny ani úkoly.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            HStack(spacing: 8) {
+                Button("Písemka") { adding = .exam }
+                Button("Úkol") { adding = .homework }
+                Button("Událost") { adding = .event }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .padding(.top, 6)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+        .sheet(item: $adding) { kind in
+            switch kind {
+            case .exam: ExamForm(prefillDate: date)
+            case .homework: HomeworkForm(prefillDate: date)
+            case .event: EventForm(prefillDate: date)
+            }
+        }
+    }
+}
