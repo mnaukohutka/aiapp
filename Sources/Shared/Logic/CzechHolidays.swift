@@ -158,11 +158,19 @@ enum CzechHolidays {
         return result
     }
 
-    /// Pololetní prázdniny: první pátek po konci prvního pololetí (31. leden).
+    /// Pololetní prázdniny: pátek nejblíž 31. lednu. Když 31. leden
+    /// připadne na víkend, jsou prázdniny v pátek před ním.
     static func halfTermFriday(_ year: Int) -> Date {
         var date = day(year, 1, 31)
-        while calendar.component(.weekday, from: date) != 6 {
-            date = calendar.date(byAdding: .day, value: 1, to: date) ?? date
+        let weekday = calendar.component(.weekday, from: date)
+        if weekday == 1 {
+            date = calendar.date(byAdding: .day, value: -2, to: date) ?? date
+        } else if weekday == 7 {
+            date = calendar.date(byAdding: .day, value: -1, to: date) ?? date
+        } else {
+            while calendar.component(.weekday, from: date) != 6 {
+                date = calendar.date(byAdding: .day, value: 1, to: date) ?? date
+            }
         }
         return date
     }

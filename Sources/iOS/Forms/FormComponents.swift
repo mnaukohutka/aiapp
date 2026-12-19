@@ -13,6 +13,8 @@ struct SubjectField: View {
 
     @State private var showNewSubjectAlert = false
     @State private var newSubjectName = ""
+    @State private var saveError: String?
+    @State private var showsSaveError = false
 
     var body: some View {
         Picker("Předmět", selection: $subjectName) {
@@ -32,6 +34,11 @@ struct SubjectField: View {
             }) else { return }
             subjectShort = subject.shortName
             onSelect?(subject)
+        }
+        .alert("Nepodařilo se uložit", isPresented: $showsSaveError) {
+            Button("Zkusit znovu", role: .cancel) {}
+        } message: {
+            Text(saveError ?? "Zkontroluj údaje a zkus to znovu.")
         }
 
         if let subject = subjects.first(where: {
@@ -65,13 +72,25 @@ struct SubjectField: View {
     private func createSubject() {
         let trimmed = newSubjectName.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
-        let subject = Subject(name: trimmed)
-        context.insert(subject)
-        try? context.save()
-        subjectName = trimmed
-        subjectShort = subject.shortName
-        onSelect?(subject)
-        newSubjectName = ""
+
+        do {
+            if subjects.contains(where: {
+                Palette.normalized($0.name) == Palette.normalized(trimmed)
+            }) {
+                throw FormSaveError.duplicateSubject(trimmed)
+            }
+            let subject = Subject(name: trimmed)
+            try FormSave.perform(context) {
+                context.insert(subject)
+            }
+            subjectName = trimmed
+            subjectShort = subject.shortName
+            onSelect?(subject)
+            newSubjectName = ""
+        } catch {
+            saveError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            showsSaveError = true
+        }
     }
 }
 
@@ -100,16 +119,20 @@ struct FormSheet<Content: View>: View {
     let title: String
     let saveTitle: String
     let canSave: Bool
-    let onSave: () -> Void
+    let onSave: () throws -> Void
     let content: Content
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+
+    @State private var errorMessage: String?
+    @State private var showsError = false
 
     init(
         title: String,
         saveTitle: String,
         canSave: Bool,
-        onSave: @escaping () -> Void,
+        onSave: @escaping () throws -> Void,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
@@ -131,13 +154,27 @@ struct FormSheet<Content: View>: View {
                     Button("Zrušit") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(saveTitle) {
-                        onSave()
-                        dismiss()
-                    }
-                    .disabled(!canSave)
+                    Button(saveTitle, action: save)
+                        .disabled(!canSave)
                 }
             }
+            .alert("Nepodařilo se uložit", isPresented: $showsError) {
+                Button("Zkusit znovu", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "Zkontroluj údaje a zkus to znovu.")
+            }
+        }
+    }
+
+    private func save() {
+        do {
+            try onSave()
+            Haptics.success()
+            dismiss()
+        } catch {
+            context.rollback()
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            showsError = true
         }
     }
 }

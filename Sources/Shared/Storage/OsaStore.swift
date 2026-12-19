@@ -26,33 +26,53 @@ enum OsaStore {
         Holiday.self
     ])
 
-    static func makeContainer() -> ModelContainer {
-        let configuration = ModelConfiguration(schema: schema, url: storeURL())
-        if let container = try? ModelContainer(for: schema, configurations: [configuration]) {
-            return container
+    static func bootstrap() -> StoreBootstrap {
+        var firstError: Error?
+
+        do {
+            let url = try storeURL()
+            let container = try container(url: url)
+            return StoreBootstrap(container: container, mode: .ready, error: nil)
+        } catch {
+            firstError = error
         }
-        let fallback = ModelConfiguration(schema: schema, url: fallbackURL())
-        if let container = try? ModelContainer(for: schema, configurations: [fallback]) {
-            return container
+
+        do {
+            let url = try fallbackURL()
+            let container = try container(url: url)
+            return StoreBootstrap(container: container, mode: .fallback, error: firstError)
+        } catch {
+            firstError = error
         }
-        let memory = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-        // Poslední záchrana: aplikace naběhne, i když je úložiště nedostupné.
-        return try! ModelContainer(for: schema, configurations: [memory])
+
+        do {
+            let container = try container(url: nil, memoryOnly: true)
+            return StoreBootstrap(container: container, mode: .memory, error: firstError)
+        } catch {
+            return StoreBootstrap(container: nil, mode: .unavailable, error: error)
+        }
     }
 
-    private static func storeURL() -> URL {
-        let base = AppGroup.containerURL ?? applicationSupportURL()
+    private static func container(url: URL?, memoryOnly: Bool = false) throws -> ModelContainer {
+        let configuration = url.map {
+            ModelConfiguration(schema: schema, url: $0)
+        } ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: memoryOnly)
+        return try ModelContainer(for: schema, configurations: [configuration])
+    }
+
+    private static func storeURL() throws -> URL {
+        let base = AppGroup.containerURL ?? try applicationSupportURL()
         return base.appending(path: "Osa.store")
     }
 
-    private static func fallbackURL() -> URL {
-        applicationSupportURL().appending(path: "Osa.store")
+    private static func fallbackURL() throws -> URL {
+        try applicationSupportURL().appending(path: "Osa.store")
     }
 
-    private static func applicationSupportURL() -> URL {
+    private static func applicationSupportURL() throws -> URL {
         let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
 }
@@ -60,35 +80,48 @@ enum OsaStore {
 /// Naplní prázdné úložiště výchozím zvoněním a volitelně ukázkovými předměty.
 enum Seeder {
     @discardableResult
-    static func seedBellsIfNeeded(context: ModelContext) -> Bool {
-        let existing = (try? context.fetch(FetchDescriptor<BellTime>())) ?? []
+    static func seedBellsIfNeeded(context: ModelContext) throws -> Bool {
+        let existing = try context.fetch(FetchDescriptor<BellTime>())
         guard existing.isEmpty else { return false }
-        for slot in Defaults.bellTimes {
-            context.insert(BellTime(period: slot.period, startMinute: slot.startMinute, endMinute: slot.endMinute))
+        try FormSave.perform(context) {
+            for slot in Defaults.bellTimes {
+                context.insert(BellTime(period: slot.period, startMinute: slot.startMinute, endMinute: slot.endMinute))
+            }
         }
-        try? context.save()
         return true
     }
 
-    static func seedStarterSubjects(context: ModelContext) {
-        let existing = (try? context.fetch(FetchDescriptor<Subject>())) ?? []
+    static func seedStarterSubjects(context: ModelContext) throws {
+        let existing = try context.fetch(FetchDescriptor<Subject>())
         guard existing.isEmpty else { return }
-        for subject in Defaults.starterSubjects {
-            context.insert(Subject(name: subject.name, shortName: subject.shortName, iconName: subject.iconName))
+        try FormSave.perform(context) {
+            for subject in Defaults.starterSubjects {
+                context.insert(Subject(name: subject.name, shortName: subject.shortName, iconName: subject.iconName))
+            }
         }
-        try? context.save()
     }
 
-    static func resetEverything(context: ModelContext) {
-        for subject in (try? context.fetch(FetchDescriptor<Subject>())) ?? [] { context.delete(subject) }
-        for bell in (try? context.fetch(FetchDescriptor<BellTime>())) ?? [] { context.delete(bell) }
-        for entry in (try? context.fetch(FetchDescriptor<TimetableEntry>())) ?? [] { context.delete(entry) }
-        for substitution in (try? context.fetch(FetchDescriptor<Substitution>())) ?? [] { context.delete(substitution) }
-        for exam in (try? context.fetch(FetchDescriptor<Exam>())) ?? [] { context.delete(exam) }
-        for homework in (try? context.fetch(FetchDescriptor<Homework>())) ?? [] { context.delete(homework) }
-        for event in (try? context.fetch(FetchDescriptor<EventItem>())) ?? [] { context.delete(event) }
-        for holiday in (try? context.fetch(FetchDescriptor<Holiday>())) ?? [] { context.delete(holiday) }
-        try? context.save()
-        seedBellsIfNeeded(context: context)
+    static func resetEverything(context: ModelContext) throws {
+        let subjects = try context.fetch(FetchDescriptor<Subject>())
+        let bells = try context.fetch(FetchDescriptor<BellTime>())
+        let entries = try context.fetch(FetchDescriptor<TimetableEntry>())
+        let substitutions = try context.fetch(FetchDescriptor<Substitution>())
+        let exams = try context.fetch(FetchDescriptor<Exam>())
+        let homework = try context.fetch(FetchDescriptor<Homework>())
+        let events = try context.fetch(FetchDescriptor<EventItem>())
+        let holidays = try context.fetch(FetchDescriptor<Holiday>())
+        try FormSave.perform(context) {
+            for record in subjects { context.delete(record) }
+            for record in bells { context.delete(record) }
+            for record in entries { context.delete(record) }
+            for record in substitutions { context.delete(record) }
+            for record in exams { context.delete(record) }
+            for record in homework { context.delete(record) }
+            for record in events { context.delete(record) }
+            for record in holidays { context.delete(record) }
+            for slot in Defaults.bellTimes {
+                context.insert(BellTime(period: slot.period, startMinute: slot.startMinute, endMinute: slot.endMinute))
+            }
+        }
     }
 }

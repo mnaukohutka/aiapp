@@ -75,7 +75,8 @@ struct DayTimeline: View {
             let base: String
             switch item.kind {
             case .lesson:
-                base = "lesson-\(Palette.normalized(item.colorName))"
+                base = item.subjectID.map { "lesson-\($0.uuidString)" }
+                    ?? "lesson-\(Palette.normalized(item.colorName))"
             case .event:
                 base = "event-\(Palette.normalized(item.title))"
             }
@@ -124,12 +125,32 @@ struct TimelineRow: View {
             .frame(width: TimelineMetrics.railWidth, height: height)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.title)
-                    .font(.headline)
-                    .strikethrough(item.isCancelled)
-                    .foregroundStyle(item.isCancelled ? Color.secondary : Color.primary)
-                    .lineLimit(1)
-                    .contentTransition(.interpolate)
+                HStack(spacing: 5) {
+                    Text(item.title)
+                        .font(.headline)
+                        .strikethrough(item.isCancelled)
+                        .foregroundStyle(item.isCancelled ? Color.secondary : Color.primary)
+                        .lineLimit(1)
+                        .contentTransition(.interpolate)
+                    if item.hasExam {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(Color.osaExam)
+                            .accessibilityLabel("Písemka")
+                    }
+                    if item.hasHomework {
+                        Image(systemName: "clock.fill")
+                            .font(.caption)
+                            .foregroundStyle(Color.osaHomework)
+                            .accessibilityLabel("Domácí úkol")
+                    }
+                    if item.isSubstitution {
+                        Image(systemName: "person.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Suplování")
+                    }
+                }
                 if !item.subtitle.isEmpty {
                     Text(item.subtitle)
                         .font(.subheadline)
@@ -141,23 +162,10 @@ struct TimelineRow: View {
 
             Spacer(minLength: 6)
 
-            VStack(alignment: .trailing, spacing: 5) {
-                Text("\(DayMath.timeString(item.startMinute))–\(DayMath.timeString(item.endMinute))")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.tertiary)
-                    .contentTransition(.numericText())
-                HStack(spacing: 6) {
-                    if item.hasExam {
-                        StatusIcon(systemName: "exclamationmark.circle.fill", tint: .osaExam, label: "Písemka")
-                    }
-                    if item.hasHomework {
-                        StatusIcon(systemName: "clock.fill", tint: .osaHomework, label: "Domácí úkol")
-                    }
-                    if item.isSubstitution {
-                        StatusIcon(systemName: "person.fill", tint: .secondary, label: "Suplování")
-                    }
-                }
-            }
+            Text("\(DayMath.timeString(item.startMinute))–\(DayMath.timeString(item.endMinute))")
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.tertiary)
+                .contentTransition(.numericText())
         }
         .background(
             isSelected ? color.opacity(0.12) : Color.clear,
@@ -208,10 +216,9 @@ struct TimelineNode: View {
     /// Přestávky uvnitř dvouhodinovky, kde se tečky spojí do jedné.
     var breakRanges: [ClosedRange<Double>] = []
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var invertedColor: Color { colorScheme == .dark ? .black : .white }
+    private var invertedColor: Color { color.readableForeground }
     private var filledHeight: CGFloat { CGFloat(max(0, min(1, fill))) * height }
 
     /// Vždy kapsle: kruh se tak při změně dne plynule natáhne v ovál.

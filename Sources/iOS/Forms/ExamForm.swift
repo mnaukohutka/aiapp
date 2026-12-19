@@ -2,7 +2,6 @@ import SwiftUI
 import SwiftData
 
 struct ExamForm: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query(sort: \Subject.name) private var subjects: [Subject]
     @Query(sort: \BellTime.period) private var bells: [BellTime]
@@ -16,10 +15,13 @@ struct ExamForm: View {
 
     @State private var subjectName = ""
     @State private var subjectShort = ""
+    @State private var selectedSubjectID: UUID?
+    @State private var selectedSubjectName: String?
     @State private var topic = ""
     @State private var date = DayMath.startOfDay(.now)
     @State private var period: Int?
     @State private var periodWasChosen = false
+    @State private var suggestedPeriod: Int?
     @State private var didLoad = false
 
     private var canSave: Bool {
@@ -38,7 +40,10 @@ struct ExamForm: View {
                     subjectName: $subjectName,
                     subjectShort: $subjectShort,
                     subjects: subjects
-                )
+                ) { subject in
+                    selectedSubjectID = subject.uuid
+                    selectedSubjectName = subject.name
+                }
                 TextField("Na co je (téma)", text: $topic, axis: .vertical)
                     .lineLimit(1...3)
 
@@ -60,9 +65,22 @@ struct ExamForm: View {
             Section {
                 DatePicker("Datum", selection: $date, displayedComponents: .date)
                 PeriodField(period: $period, bells: bells)
-                    .onChange(of: period) { _, _ in periodWasChosen = true }
+                    .onChange(of: period) { _, newValue in
+                        if newValue == suggestedPeriod {
+                            suggestedPeriod = nil
+                        } else {
+                            periodWasChosen = true
+                        }
+                    }
             } footer: {
                 Text("Hodinu předvyplníme podle rozvrhu, můžeš ji změnit.")
+                if let lesson = scheduledLesson,
+                   !subjectName.isEmpty,
+                   Palette.normalized(lesson.subjectName) != Palette.normalized(subjectName) {
+                    Text("V této hodině je \(lesson.subjectName). Písemka se zobrazí jako samostatná položka.")
+                } else if period != nil, scheduledLesson == nil {
+                    Text("Předmět v této hodině není v rozvrhu. Písemka se zobrazí jako samostatná položka.")
+                }
             }
         }
         .onAppear(perform: load)
@@ -102,10 +120,22 @@ struct ExamForm: View {
         }
         subjectName = exam.subjectName
         subjectShort = exam.subjectShort
+        selectedSubjectID = exam.subjectID
+        selectedSubjectName = exam.subjectName
         topic = exam.topic
         date = exam.date
         period = exam.period
         periodWasChosen = true
+    }
+
+    private var scheduledLesson: TimetableEntry? {
+        guard let period else { return nil }
+        let weekday = DayMath.weekday(of: date)
+        return lessons.first { entry in
+            entry.weekday == weekday
+                && entry.period == period
+                && DayPlanner.occurs(entry.planned, on: date)
+        }
     }
 
     private func suggestPeriod() {
@@ -117,16 +147,26 @@ struct ExamForm: View {
             bells: slots,
             lessons: lessons.map(\.planned)
         ) {
+            suggestedPeriod = suggested
             period = suggested
         }
     }
 
-    private func save() {
-        guard let period else { return }
+    private func save() throws {
+        guard let period else { throw FormSaveError.missingPeriod }
         let name = subjectName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { throw FormSaveError.emptySubject }
+        let matchedID = subjects.first {
+            Palette.normalized($0.name) == Palette.normalized(name)
+        }?.uuid
+        let linkedID = matchedID
+            ?? (selectedSubjectName == name ? selectedSubjectID : nil)
+            ?? (exam?.subjectName == name ? exam?.subjectID : nil)
+
         if let exam {
             exam.subjectName = name
             exam.subjectShort = subjectShort
+            exam.subjectID = linkedID
             exam.topic = topic
             exam.date = date
             exam.period = period
@@ -137,12 +177,11 @@ struct ExamForm: View {
                     subjectShort: subjectShort,
                     topic: topic,
                     date: date,
-                    period: period
+                    period: period,
+                    subjectID: linkedID
                 )
             )
         }
-        try? context.save()
-        Haptics.success()
-        dismiss()
+        try context.save()
     }
 }

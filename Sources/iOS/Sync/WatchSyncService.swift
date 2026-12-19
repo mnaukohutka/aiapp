@@ -7,6 +7,7 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
     static let shared = WatchSyncService()
 
     private var isActivated = false
+    private var pendingData: Data?
 
     func activate() {
         guard WCSession.isSupported() else { return }
@@ -23,13 +24,28 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
         activate()
         let session = WCSession.default
 
-        let bells = (try? context.fetch(FetchDescriptor<BellTime>())) ?? []
-        let lessons = (try? context.fetch(FetchDescriptor<TimetableEntry>())) ?? []
-        let substitutions = (try? context.fetch(FetchDescriptor<Substitution>())) ?? []
-        let exams = (try? context.fetch(FetchDescriptor<Exam>())) ?? []
-        let homework = (try? context.fetch(FetchDescriptor<Homework>())) ?? []
-        let events = (try? context.fetch(FetchDescriptor<EventItem>())) ?? []
-        let holidays = (try? context.fetch(FetchDescriptor<Holiday>())) ?? []
+        let bells: [BellTime]
+        let lessons: [TimetableEntry]
+        let substitutions: [Substitution]
+        let exams: [Exam]
+        let homework: [Homework]
+        let events: [EventItem]
+        let holidays: [Holiday]
+        do {
+            bells = try context.fetch(FetchDescriptor<BellTime>())
+            lessons = try context.fetch(FetchDescriptor<TimetableEntry>())
+            substitutions = try context.fetch(FetchDescriptor<Substitution>())
+            exams = try context.fetch(FetchDescriptor<Exam>())
+            homework = try context.fetch(FetchDescriptor<Homework>())
+            events = try context.fetch(FetchDescriptor<EventItem>())
+            holidays = try context.fetch(FetchDescriptor<Holiday>())
+        } catch {
+            StoreHealth.shared.report(
+                title: "Hodinky se neaktualizovaly",
+                message: error.localizedDescription
+            )
+            return
+        }
 
         let snapshot = WatchSnapshot.build(
             now: .now,
@@ -44,10 +60,42 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
             useShortNames: settings.useShortNames
         )
 
-        guard let data = snapshot.encoded else { return }
-        try? session.updateApplicationContext(["snapshot": data])
+        guard let data = snapshot.encoded else {
+            StoreHealth.shared.report(
+                title: "Hodinky se neaktualizovaly",
+                message: "Snímek rozvrhu se nepodařilo připravit."
+            )
+            return
+        }
+
+        pendingData = data
+        flush()
+    }
+
+    private func flush() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated,
+              session.isPaired,
+              session.isWatchAppInstalled,
+              let data = pendingData else { return }
+        pendingData = nil
+
+        do {
+            try session.updateApplicationContext(["snapshot": data])
+        } catch {
+            StoreHealth.shared.report(
+                title: "Hodinky se neaktualizovaly",
+                message: error.localizedDescription
+            )
+        }
         if session.isReachable {
-            session.sendMessage(["snapshot": data], replyHandler: nil, errorHandler: nil)
+            session.sendMessage(["snapshot": data], replyHandler: nil) { error in
+                StoreHealth.shared.report(
+                    title: "Hodinky se neaktualizovaly",
+                    message: error.localizedDescription
+                )
+            }
         }
     }
 
@@ -55,7 +103,12 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
         _ session: WCSession,
         activationDidCompleteWith activationState: WCSessionActivationState,
         error: Error?
-    ) {}
+    ) {
+        guard activationState == .activated else { return }
+        DispatchQueue.main.async {
+            WatchSyncService.shared.flush()
+        }
+    }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
 

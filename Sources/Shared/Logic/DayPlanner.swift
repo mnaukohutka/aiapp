@@ -19,6 +19,8 @@ struct PlannedLesson: Equatable {
     var iconName: String
     var repeatWeeks: Int
     var anchorDate: Date
+    var uuid: UUID = UUID()
+    var subjectID: UUID? = nil
 }
 
 struct PlannedSubstitution: Equatable {
@@ -31,6 +33,8 @@ struct PlannedSubstitution: Equatable {
     var room: String
     var iconName: String
     var isCancelled: Bool
+    var uuid: UUID = UUID()
+    var subjectID: UUID? = nil
 }
 
 struct PlannedExam: Equatable {
@@ -39,6 +43,8 @@ struct PlannedExam: Equatable {
     var topic: String
     var date: Date
     var period: Int
+    var uuid: UUID = UUID()
+    var subjectID: UUID? = nil
 }
 
 struct PlannedHomework: Equatable {
@@ -48,6 +54,8 @@ struct PlannedHomework: Equatable {
     var dueDate: Date
     var period: Int
     var isDone: Bool
+    var uuid: UUID = UUID()
+    var subjectID: UUID? = nil
 }
 
 struct PlannedEvent: Equatable {
@@ -61,6 +69,7 @@ struct PlannedEvent: Equatable {
     var repeatWeeks: Int
     /// 1 = každý den. Má přednost před repeatWeeks.
     var repeatDays: Int = 0
+    var uuid: UUID = UUID()
 }
 
 /// Jeden prvek na časové ose dne.
@@ -77,6 +86,7 @@ struct DayItem: Identifiable, Equatable {
     var iconName: String
     /// Název, ze kterého se deterministicky počítá barva.
     var colorName: String
+    var subjectID: UUID? = nil
     var startMinute: Int
     var endMinute: Int
     var period: Int?
@@ -84,6 +94,8 @@ struct DayItem: Identifiable, Equatable {
     var hasHomework: Bool = false
     var isSubstitution: Bool = false
     var isCancelled: Bool = false
+    /// Písemka nebo úkol, který se nepodařilo přesně přiřadit k hodině.
+    var isConflict: Bool = false
     /// Počet spojených vyučovacích hodin. Dvouhodinovka má 2.
     var lessonCount: Int = 1
     /// Jednotlivé hodiny uvnitř spojeného bloku. Mezi nimi jsou přestávky.
@@ -135,7 +147,9 @@ enum DayPlanner {
                 iconName: lesson.iconName,
                 period: lesson.period,
                 bell: bell,
-                useShortNames: useShortNames
+                useShortNames: useShortNames,
+                uuid: lesson.uuid,
+                subjectID: lesson.subjectID
             )
             if let substitution = daySubstitutions[lesson.period] {
                 item = makeLessonItem(
@@ -147,7 +161,9 @@ enum DayPlanner {
                     iconName: substitution.iconName,
                     period: lesson.period,
                     bell: bell,
-                    useShortNames: useShortNames
+                    useShortNames: useShortNames,
+                    uuid: lesson.uuid,
+                    subjectID: substitution.subjectID ?? lesson.subjectID
                 )
                 item.isSubstitution = true
                 item.isCancelled = substitution.isCancelled
@@ -168,7 +184,9 @@ enum DayPlanner {
                 iconName: substitution.iconName,
                 period: period,
                 bell: bell,
-                useShortNames: useShortNames
+                useShortNames: useShortNames,
+                uuid: substitution.uuid,
+                subjectID: substitution.subjectID
             )
             item.isSubstitution = true
             item.isCancelled = substitution.isCancelled
@@ -176,35 +194,59 @@ enum DayPlanner {
         }
 
         for exam in openExams where DayMath.isSameDay(exam.date, date) {
-            if let index = matchingIndex(for: exam.subjectName, period: exam.period, in: items) {
+            if let index = matchingIndex(
+                subjectID: exam.subjectID,
+                subject: exam.subjectName,
+                period: exam.period,
+                in: items
+            ) {
                 items[index].hasExam = true
             } else if let bell = bellMap[exam.period] {
-                var item = makeLessonItem(
-                    subjectName: exam.subjectName,
-                    subjectShort: exam.subjectShort,
-                    teacher: "",
-                    teacherShort: "",
-                    room: "",
-                    iconName: "exclamationmark.circle.fill",
-                    period: exam.period,
-                    bell: bell,
-                    useShortNames: useShortNames
+                items.append(
+                    standaloneItem(
+                        id: "exam-\(exam.uuid.uuidString)-\(exam.period)",
+                        title: "Písemka · \(displayName(full: exam.subjectName, short: exam.subjectShort, useShortNames: useShortNames))",
+                        subtitle: "Mimo rozvrh",
+                        iconName: "exclamationmark.circle.fill",
+                        colorName: exam.subjectName,
+                        subjectID: exam.subjectID,
+                        period: exam.period,
+                        bell: bell,
+                        hasExam: true
+                    )
                 )
-                item.hasExam = true
-                items.append(item)
             }
         }
 
         for task in openHomework where !task.isDone && DayMath.isSameDay(task.dueDate, date) {
-            if let index = matchingIndex(for: task.subjectName, period: task.period, in: items) {
+            if let index = matchingIndex(
+                subjectID: task.subjectID,
+                subject: task.subjectName,
+                period: task.period,
+                in: items
+            ) {
                 items[index].hasHomework = true
+            } else if let bell = bellMap[task.period] {
+                items.append(
+                    standaloneItem(
+                        id: "homework-\(task.uuid.uuidString)-\(task.period)",
+                        title: "Úkol · \(displayName(full: task.subjectName, short: task.subjectShort, useShortNames: useShortNames))",
+                        subtitle: "Mimo rozvrh",
+                        iconName: "clock.fill",
+                        colorName: task.subjectName,
+                        subjectID: task.subjectID,
+                        period: task.period,
+                        bell: bell,
+                        hasHomework: true
+                    )
+                )
             }
         }
 
         for event in events where occurs(event, on: date) {
             items.append(
                 DayItem(
-                    id: "event-\(Palette.normalized(event.title))-\(event.startMinute)",
+                    id: "event-\(event.uuid.uuidString)-\(Int(DayMath.startOfDay(date).timeIntervalSince1970))",
                     kind: .event,
                     title: event.title,
                     subtitle: event.notes.isEmpty
@@ -234,24 +276,56 @@ enum DayPlanner {
         iconName: String,
         period: Int,
         bell: BellSlot,
-        useShortNames: Bool
+        useShortNames: Bool,
+        uuid: UUID,
+        subjectID: UUID?
     ) -> DayItem {
         let title = displayName(full: subjectName, short: subjectShort, useShortNames: useShortNames)
         let teacherText = displayName(full: teacher, short: teacherShort, useShortNames: useShortNames)
-        let subtitle = [teacherText, room]
+        let subtitle = [room, teacherText]
             .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
             .joined(separator: " · ")
 
         return DayItem(
-            id: "lesson-\(period)-\(Palette.normalized(subjectName))",
+            id: "lesson-\(uuid.uuidString)-\(period)",
             kind: .lesson,
             title: title,
             subtitle: subtitle,
             iconName: iconName.isEmpty ? "book.closed.fill" : iconName,
             colorName: subjectName,
+            subjectID: subjectID,
             startMinute: bell.startMinute,
             endMinute: bell.endMinute,
             period: period
+        )
+    }
+
+    private static func standaloneItem(
+        id: String,
+        title: String,
+        subtitle: String,
+        iconName: String,
+        colorName: String,
+        subjectID: UUID?,
+        period: Int,
+        bell: BellSlot,
+        hasExam: Bool = false,
+        hasHomework: Bool = false
+    ) -> DayItem {
+        DayItem(
+            id: id,
+            kind: .lesson,
+            title: title,
+            subtitle: subtitle,
+            iconName: iconName,
+            colorName: colorName,
+            subjectID: subjectID,
+            startMinute: bell.startMinute,
+            endMinute: bell.endMinute,
+            period: period,
+            hasExam: hasExam,
+            hasHomework: hasHomework,
+            isConflict: true
         )
     }
 
@@ -261,15 +335,23 @@ enum DayPlanner {
         return full.trimmingCharacters(in: .whitespaces)
     }
 
-    private static func matchingIndex(for subject: String, period: Int, in items: [DayItem]) -> Int? {
-        let normalized = Palette.normalized(subject)
-        if let exact = items.firstIndex(where: {
-            $0.kind == .lesson && $0.period == period && Palette.normalized($0.colorName) == normalized
+    private static func matchingIndex(
+        subjectID: UUID?,
+        subject: String,
+        period: Int,
+        in items: [DayItem]
+    ) -> Int? {
+        if let subjectID, let match = items.firstIndex(where: {
+            $0.kind == .lesson && $0.period == period && $0.subjectID == subjectID && !$0.isConflict
         }) {
-            return exact
+            return match
         }
+        let normalized = Palette.normalized(subject)
         return items.firstIndex(where: {
-            $0.kind == .lesson && Palette.normalized($0.colorName) == normalized
+            $0.kind == .lesson
+                && $0.period == period
+                && !$0.isConflict
+                && Palette.normalized($0.colorName) == normalized
         })
     }
 
@@ -303,13 +385,13 @@ enum DayPlanner {
     ) -> Int? {
         let weekday = DayMath.weekday(of: date)
         let normalized = Palette.normalized(subject)
+        let periods = Set(bells.map(\.period))
         let candidates = lessons
             .filter { $0.weekday == weekday && Palette.normalized($0.subjectName) == normalized }
-            .filter { occurs($0, on: date) }
+            .filter { occurs($0, on: date) && periods.contains($0.period) }
             .map(\.period)
             .sorted()
-        if let first = candidates.first { return first }
-        return bells.map(\.period).min()
+        return candidates.first
     }
 
     /// Časy výuky v daný den (pro kontrolu kolizí a konec školy).
@@ -320,21 +402,22 @@ enum DayPlanner {
         substitutions: [PlannedSubstitution],
         holiday: HolidayRange? = nil
     ) -> [(period: Int, start: Int, end: Int)] {
-        guard holiday == nil else { return [] }
-        let weekday = DayMath.weekday(of: date)
-        let bellMap = bells.reduce(into: [Int: BellSlot]()) { $0[$1.period] = $1 }
-        let cancelled = Set(
-            substitutions
-                .filter { DayMath.isSameDay($0.date, date) && $0.isCancelled }
-                .map(\.period)
+        items(
+            for: date,
+            bells: bells,
+            lessons: lessons,
+            substitutions: substitutions,
+            exams: [],
+            homework: [],
+            events: [],
+            useShortNames: false,
+            holiday: holiday
         )
-
-        var intervals: [(period: Int, start: Int, end: Int)] = []
-        for lesson in lessons where lesson.weekday == weekday && occurs(lesson, on: date) {
-            guard let bell = bellMap[lesson.period], !cancelled.contains(lesson.period) else { continue }
-            intervals.append((lesson.period, bell.startMinute, bell.endMinute))
+        .compactMap { item in
+            guard item.kind == .lesson, !item.isCancelled, let period = item.period else { return nil }
+            return (period, item.startMinute, item.endMinute)
         }
-        return intervals.sorted { $0.start < $1.start }
+        .sorted { $0.start < $1.start }
     }
 
     static func collides(
@@ -364,10 +447,17 @@ enum DayPlanner {
         on date: Date,
         bells: [BellSlot],
         lessons: [PlannedLesson],
-        substitutions: [PlannedSubstitution]
+        substitutions: [PlannedSubstitution],
+        holiday: HolidayRange? = nil
     ) -> Int? {
-        lessonIntervals(on: date, bells: bells, lessons: lessons, substitutions: substitutions)
-            .map(\.end)
-            .max()
+        lessonIntervals(
+            on: date,
+            bells: bells,
+            lessons: lessons,
+            substitutions: substitutions,
+            holiday: holiday
+        )
+        .map(\.end)
+        .max()
     }
 }

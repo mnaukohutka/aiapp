@@ -4,6 +4,7 @@ import SwiftData
 /// Předmět jako šablona. Z něj se předvyplňují nové hodiny v rozvrhu.
 @Model
 final class Subject {
+    var uuid: UUID = UUID()
     var name: String
     var shortName: String
     var teacher: String
@@ -19,8 +20,10 @@ final class Subject {
         teacherShort: String = "",
         room: String = "",
         iconName: String = "book.closed.fill",
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        uuid: UUID = UUID()
     ) {
+        self.uuid = uuid
         self.name = name
         self.shortName = shortName
         self.teacher = teacher
@@ -34,11 +37,13 @@ final class Subject {
 /// Čas zvonění jedné vyučovací hodiny.
 @Model
 final class BellTime {
+    var uuid: UUID = UUID()
     var period: Int
     var startMinute: Int
     var endMinute: Int
 
-    init(period: Int, startMinute: Int, endMinute: Int) {
+    init(period: Int, startMinute: Int, endMinute: Int, uuid: UUID = UUID()) {
+        self.uuid = uuid
         self.period = period
         self.startMinute = startMinute
         self.endMinute = endMinute
@@ -52,6 +57,8 @@ final class BellTime {
 /// Jedna hodina stálého rozvrhu. Stejný předmět může mít v různé dny jinou učebnu.
 @Model
 final class TimetableEntry {
+    var uuid: UUID = UUID()
+    var subjectID: UUID?
     var weekday: Int
     var period: Int
     var subjectName: String
@@ -75,8 +82,12 @@ final class TimetableEntry {
         iconName: String = "book.closed.fill",
         repeatWeeks: Int = 1,
         anchorDate: Date = .now,
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        uuid: UUID = UUID(),
+        subjectID: UUID? = nil
     ) {
+        self.uuid = uuid
+        self.subjectID = subjectID
         self.weekday = weekday
         self.period = period
         self.subjectName = subjectName
@@ -101,7 +112,9 @@ final class TimetableEntry {
             room: room,
             iconName: iconName,
             repeatWeeks: repeatWeeks,
-            anchorDate: anchorDate
+            anchorDate: anchorDate,
+            uuid: uuid,
+            subjectID: subjectID
         )
     }
 }
@@ -109,6 +122,8 @@ final class TimetableEntry {
 /// Suplování nebo odpadlá hodina pro konkrétní datum.
 @Model
 final class Substitution {
+    var uuid: UUID = UUID()
+    var subjectID: UUID?
     var date: Date
     var period: Int
     var subjectName: String
@@ -130,8 +145,12 @@ final class Substitution {
         room: String = "",
         iconName: String = "book.closed.fill",
         isCancelled: Bool = false,
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        uuid: UUID = UUID(),
+        subjectID: UUID? = nil
     ) {
+        self.uuid = uuid
+        self.subjectID = subjectID
         self.date = date
         self.period = period
         self.subjectName = subjectName
@@ -154,7 +173,9 @@ final class Substitution {
             teacherShort: teacherShort,
             room: room,
             iconName: iconName,
-            isCancelled: isCancelled
+            isCancelled: isCancelled,
+            uuid: uuid,
+            subjectID: subjectID
         )
     }
 }
@@ -162,6 +183,8 @@ final class Substitution {
 /// Písemka navázaná na hodinu v rozvrhu.
 @Model
 final class Exam {
+    var uuid: UUID = UUID()
+    var subjectID: UUID?
     var subjectName: String
     var subjectShort: String
     var topic: String
@@ -175,8 +198,12 @@ final class Exam {
         topic: String = "",
         date: Date,
         period: Int,
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        uuid: UUID = UUID(),
+        subjectID: UUID? = nil
     ) {
+        self.uuid = uuid
+        self.subjectID = subjectID
         self.subjectName = subjectName
         self.subjectShort = subjectShort
         self.topic = topic
@@ -191,7 +218,9 @@ final class Exam {
             subjectShort: subjectShort,
             topic: topic,
             date: date,
-            period: period
+            period: period,
+            uuid: uuid,
+            subjectID: subjectID
         )
     }
 }
@@ -199,6 +228,8 @@ final class Exam {
 /// Domácí úkol s termínem.
 @Model
 final class Homework {
+    var uuid: UUID = UUID()
+    var subjectID: UUID?
     var subjectName: String
     var subjectShort: String
     var note: String
@@ -214,8 +245,12 @@ final class Homework {
         dueDate: Date,
         period: Int,
         isDone: Bool = false,
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        uuid: UUID = UUID(),
+        subjectID: UUID? = nil
     ) {
+        self.uuid = uuid
+        self.subjectID = subjectID
         self.subjectName = subjectName
         self.subjectShort = subjectShort
         self.note = note
@@ -232,7 +267,9 @@ final class Homework {
             note: note,
             dueDate: dueDate,
             period: period,
-            isDone: isDone
+            isDone: isDone,
+            uuid: uuid,
+            subjectID: subjectID
         )
     }
 }
@@ -240,6 +277,7 @@ final class Homework {
 /// Událost mimo běžnou výuku. Mění plánovač v osobní diář.
 @Model
 final class EventItem {
+    var uuid: UUID = UUID()
     var title: String
     var date: Date
     var startMinute: Int
@@ -260,8 +298,10 @@ final class EventItem {
         notes: String = "",
         repeatWeeks: Int = 0,
         repeatDays: Int = 0,
-        createdAt: Date = .now
+        createdAt: Date = .now,
+        uuid: UUID = UUID()
     ) {
+        self.uuid = uuid
         self.title = title
         self.date = date
         self.startMinute = startMinute
@@ -282,7 +322,8 @@ final class EventItem {
             iconName: iconName,
             notes: notes,
             repeatWeeks: repeatWeeks,
-            repeatDays: repeatDays ?? 0
+            repeatDays: repeatDays ?? 0,
+            uuid: uuid
         )
     }
 }
@@ -290,6 +331,7 @@ final class EventItem {
 /// Volno nastavené v nastavení (prázdniny, ředitelské volno, svátek).
 @Model
 final class Holiday {
+    var uuid: UUID = UUID()
     var name: String
     var startDate: Date
     var endDate: Date
@@ -302,8 +344,10 @@ final class Holiday {
         startDate: Date,
         endDate: Date,
         iconName: String = "sun.max.fill",
-        isGenerated: Bool = false
+        isGenerated: Bool = false,
+        uuid: UUID = UUID()
     ) {
+        self.uuid = uuid
         self.isGenerated = isGenerated
         self.name = name
         self.startDate = DayMath.startOfDay(startDate)
@@ -313,7 +357,7 @@ final class Holiday {
 
     var range: HolidayRange {
         HolidayRange(
-            id: "holiday-\(name)-\(startDate.timeIntervalSince1970)",
+            id: "holiday-\(uuid.uuidString)",
             name: name,
             iconName: iconName,
             start: DayMath.startOfDay(startDate),

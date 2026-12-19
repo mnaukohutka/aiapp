@@ -74,6 +74,9 @@ struct NotificationSettingsView: View {
         .task {
             status = await NotificationScheduler.shared.authorizationStatus()
         }
+        .onChange(of: settings.notifications) { _, _ in
+            NotificationScheduler.shared.reschedule(context: context, settings: settings)
+        }
     }
 
     private var statusTitle: String {

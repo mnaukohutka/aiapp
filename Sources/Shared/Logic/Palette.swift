@@ -161,38 +161,13 @@ enum Palette {
         PaletteColor(hex: hex) ?? all[0]
     }
 
-    /// Barvy pro sadu předmětů. Stejný předmět má v sadě stálou barvu.
-    /// Pokud je jeho základní odstín podobný jinému, vybere se vzdálenější.
+    /// Barvy pro sadu předmětů. Každý předmět má stejnou barvu jako
+    /// v seznamu předmětů, widgetu i detailu — napříč celou aplikací.
     static func contrastingColors(for names: [String]) -> [String: PaletteColor] {
-        let keys = Set(names.map { normalized($0) }.filter { !$0.isEmpty }).sorted()
-        var assigned: [PaletteColor] = []
-        var result: [String: PaletteColor] = [:]
-
-        for key in keys {
-            let base = color(for: key)
-            var candidate = base
-
-            if assigned.contains(where: { $0.isSimilar(to: base) }) {
-                let start = index(for: key)
-                var best = base
-                var bestDistance = -1.0
-
-                for step in 0..<all.count {
-                    let option = all[(start + step) % all.count]
-                    let minDistance = assigned.map { $0.distance(to: option) }.min() ?? 1
-                    if minDistance > bestDistance {
-                        bestDistance = minDistance
-                        best = option
-                    }
-                }
-                candidate = best
-            }
-
-            result[key] = candidate
-            assigned.append(candidate)
+        let keys = Set(names.map { normalized($0) }.filter { !$0.isEmpty })
+        return keys.reduce(into: [String: PaletteColor]()) { result, key in
+            result[key] = color(for: key)
         }
-
-        return result
     }
 
     /// Normalizace bez ohledu na velikost písmen, diakritiku a mezery.

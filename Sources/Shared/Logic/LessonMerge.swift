@@ -12,7 +12,8 @@ enum LessonMerge {
             if let last = result.last,
                last.kind == .lesson, item.kind == .lesson,
                !last.isCancelled, !item.isCancelled,
-               Palette.normalized(last.colorName) == Palette.normalized(item.colorName),
+               !last.isConflict, !item.isConflict,
+               sameSubject(last, item),
                last.subtitle == item.subtitle,
                last.iconName == item.iconName,
                let previous = lastPeriod, let next = item.period,
@@ -34,5 +35,12 @@ enum LessonMerge {
         }
 
         return result
+    }
+
+    private static func sameSubject(_ lhs: DayItem, _ rhs: DayItem) -> Bool {
+        if let left = lhs.subjectID, let right = rhs.subjectID, left == right {
+            return true
+        }
+        return Palette.normalized(lhs.colorName) == Palette.normalized(rhs.colorName)
     }
 }

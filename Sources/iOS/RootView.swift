@@ -34,6 +34,7 @@ enum AppTab: String, CaseIterable, Identifiable {
 
 struct RootView: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(StoreHealth.self) private var storeHealth
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -85,31 +86,42 @@ struct RootView: View {
                 }
             }
             .task {
+                do {
+                    try DataMigration.ensureUniqueUUIDs(context: context)
+                    try DataMigration.backfillSubjectIDs(context: context)
+                } catch {
+                    storeHealth.report(
+                        title: "Data se nepodařilo připravit",
+                        message: error.localizedDescription
+                    )
+                }
                 WatchSyncService.shared.activate()
-                await NotificationScheduler.shared.prepare(context: context, settings: settings)
-                WatchSyncService.shared.send(context: context, settings: settings)
-                WidgetBridge.refresh(context: context)
                 HolidaySync.sync(context: context, settings: settings)
+                await NotificationScheduler.shared.prepare(context: context, settings: settings)
+                DataRefresh.afterChange(context: context, settings: settings, includingNotifications: false)
             }
             .onChange(of: settings.residence) { _, _ in
                 HolidaySync.sync(context: context, settings: settings)
-                WidgetBridge.refresh(context: context)
+                DataRefresh.afterChange(context: context, settings: settings)
             }
             .onChange(of: settings.autoHolidays) { _, _ in
                 HolidaySync.sync(context: context, settings: settings)
-                WidgetBridge.refresh(context: context)
+                DataRefresh.afterChange(context: context, settings: settings)
             }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
-                NotificationScheduler.shared.reschedule(context: context, settings: settings)
-                WatchSyncService.shared.send(context: context, settings: settings)
-                WidgetBridge.refresh(context: context)
+                DataRefresh.afterChange(context: context, settings: settings)
             }
             .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
-                WidgetBridge.refresh(context: context)
+                DataRefresh.afterChange(context: context, settings: settings)
             }
             .onChange(of: settings.useShortNames) { _, _ in
-                WidgetBridge.refresh(context: context)
+                DataRefresh.afterChange(context: context, settings: settings, includingNotifications: false)
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let issue = storeHealth.issue {
+                    StoreStatusBanner(issue: issue)
+                }
             }
     }
 

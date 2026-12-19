@@ -23,7 +23,8 @@ enum NotificationPlanner {
         holidays: [HolidayRange] = [],
         preferences: NotificationPreferences
     ) -> [PlannedNotification] {
-        var result: [PlannedNotification] = []
+        var priority: [PlannedNotification] = []
+        var secondary: [PlannedNotification] = []
         let bellMap = bells.reduce(into: [Int: BellSlot]()) { $0[$1.period] = $1 }
         let horizonEnd = DayMath.day(offset: horizonDays, from: now)
 
@@ -42,13 +43,13 @@ enum NotificationPlanner {
             )
 
             if preferences.lessonEnabled {
-                for item in items where item.kind == .lesson && !item.isCancelled {
+                for item in items where item.kind == .lesson && !item.isCancelled && !item.isConflict {
                     let fire = DayMath.date(date, minutes: item.startMinute - preferences.lessonLeadMinutes)
                     guard fire > now else { continue }
                     let room = item.subtitle
-                    result.append(
+                    secondary.append(
                         PlannedNotification(
-                            id: "lesson-\(Int(DayMath.startOfDay(date).timeIntervalSince1970))-\(item.period ?? 0)",
+                            id: "lesson-\(item.id)-\(Int(DayMath.startOfDay(date).timeIntervalSince1970))",
                             title: item.title,
                             body: room.isEmpty
                                 ? "Za \(preferences.lessonLeadMinutes) minut začíná hodina."
@@ -63,9 +64,9 @@ enum NotificationPlanner {
                 for item in items where item.kind == .event {
                     let fire = DayMath.date(date, minutes: item.startMinute - preferences.eventLeadMinutes)
                     guard fire > now else { continue }
-                    result.append(
+                    secondary.append(
                         PlannedNotification(
-                            id: "event-\(item.id)",
+                            id: "event-\(item.id)-\(Int(DayMath.startOfDay(date).timeIntervalSince1970))",
                             title: item.title,
                             body: "Za \(preferences.eventLeadMinutes) minut · \(DayMath.timeString(item.startMinute))",
                             fireDate: fire
@@ -81,14 +82,15 @@ enum NotificationPlanner {
             let topic = exam.topic.trimmingCharacters(in: .whitespacesAndNewlines)
             let detail = [topic, time].filter { !$0.isEmpty }.joined(separator: " · ")
             appendRuleReminders(
-                &result,
+                &priority,
                 rule: preferences.exam,
                 targetDate: exam.date,
                 now: now,
                 bells: bells,
                 lessons: lessons,
                 substitutions: substitutions,
-                idPrefix: "exam-\(exam.subjectName)-\(Int(exam.date.timeIntervalSince1970))",
+                holidays: holidays,
+                idPrefix: "exam-\(exam.uuid.uuidString)",
                 title: "Písemka z \(exam.subjectName)",
                 detail: detail
             )
@@ -98,24 +100,32 @@ enum NotificationPlanner {
             guard task.dueDate >= DayMath.startOfDay(now), task.dueDate < horizonEnd else { continue }
             let note = task.note.trimmingCharacters(in: .whitespacesAndNewlines)
             appendRuleReminders(
-                &result,
+                &priority,
                 rule: preferences.homework,
                 targetDate: task.dueDate,
                 now: now,
                 bells: bells,
                 lessons: lessons,
                 substitutions: substitutions,
-                idPrefix: "homework-\(task.subjectName)-\(Int(task.dueDate.timeIntervalSince1970))",
+                holidays: holidays,
+                idPrefix: "homework-\(task.uuid.uuidString)",
                 title: "Úkol z \(task.subjectName)",
                 detail: note
             )
         }
 
-        return result
+        let prioritySorted = priority
             .filter { $0.fireDate > now }
             .sorted { $0.fireDate < $1.fireDate }
-            .prefix(maxNotifications)
-            .map { $0 }
+        let secondarySorted = secondary
+            .filter { $0.fireDate > now }
+            .sorted { $0.fireDate < $1.fireDate }
+
+        var seen = Set<String>()
+        let reserved = prioritySorted.prefix(maxNotifications).filter { seen.insert($0.id).inserted }
+        let remaining = max(0, maxNotifications - reserved.count)
+        let chosenSecondary = secondarySorted.prefix(remaining).filter { seen.insert($0.id).inserted }
+        return (Array(reserved) + chosenSecondary).sorted { $0.fireDate < $1.fireDate }
     }
 
     private static func appendRuleReminders(
@@ -126,6 +136,7 @@ enum NotificationPlanner {
         bells: [BellSlot],
         lessons: [PlannedLesson],
         substitutions: [PlannedSubstitution],
+        holidays: [HolidayRange],
         idPrefix: String,
         title: String,
         detail: String
@@ -139,7 +150,8 @@ enum NotificationPlanner {
                 rule: rule,
                 bells: bells,
                 lessons: lessons,
-                substitutions: substitutions
+                substitutions: substitutions,
+                holidays: holidays
             )
             let fire = DayMath.date(previousDay, minutes: minute)
             if fire > now, fire < target {
@@ -175,7 +187,8 @@ enum NotificationPlanner {
         rule: ReminderRule,
         bells: [BellSlot],
         lessons: [PlannedLesson],
-        substitutions: [PlannedSubstitution]
+        substitutions: [PlannedSubstitution],
+        holidays: [HolidayRange] = []
     ) -> Int {
         switch rule.returnMode {
         case .fixed:
@@ -185,7 +198,8 @@ enum NotificationPlanner {
                 on: date,
                 bells: bells,
                 lessons: lessons,
-                substitutions: substitutions
+                substitutions: substitutions,
+                holiday: HolidayCalendar.range(on: date, in: holidays)
             )
             return end ?? rule.fixedMinutes
         }

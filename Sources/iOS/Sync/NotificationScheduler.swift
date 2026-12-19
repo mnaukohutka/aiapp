@@ -6,33 +6,70 @@ final class NotificationScheduler {
     static let shared = NotificationScheduler()
 
     private let center = UNUserNotificationCenter.current()
+    private(set) var isAuthorized = true
 
     func authorizationStatus() async -> UNAuthorizationStatus {
-        await center.notificationSettings().authorizationStatus
+        let status = await center.notificationSettings().authorizationStatus
+        isAuthorized = status == .authorized || status == .provisional || status == .ephemeral
+        return status
     }
 
     @discardableResult
     func requestAuthorization() async -> Bool {
-        (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        do {
+            let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            isAuthorized = granted
+            return granted
+        } catch {
+            isAuthorized = false
+            StoreHealth.shared.report(
+                title: "Připomínky nejdou zapnout",
+                message: error.localizedDescription
+            )
+            return false
+        }
     }
 
     /// Zeptá se na povolení (jen pokud je potřeba) a přepočítá připomínky.
     func prepare(context: ModelContext, settings: SettingsStore) async {
         let status = await authorizationStatus()
         if status == .notDetermined {
-            await requestAuthorization()
+            let granted = await requestAuthorization()
+            guard granted else { return }
+        } else if status == .denied {
+            center.removeAllPendingNotificationRequests()
+            return
         }
         reschedule(context: context, settings: settings)
     }
 
     func reschedule(context: ModelContext, settings: SettingsStore) {
-        let bells = (try? context.fetch(FetchDescriptor<BellTime>())) ?? []
-        let lessons = (try? context.fetch(FetchDescriptor<TimetableEntry>())) ?? []
-        let substitutions = (try? context.fetch(FetchDescriptor<Substitution>())) ?? []
-        let exams = (try? context.fetch(FetchDescriptor<Exam>())) ?? []
-        let homework = (try? context.fetch(FetchDescriptor<Homework>())) ?? []
-        let events = (try? context.fetch(FetchDescriptor<EventItem>())) ?? []
-        let holidays = (try? context.fetch(FetchDescriptor<Holiday>())) ?? []
+        guard isAuthorized else {
+            center.removeAllPendingNotificationRequests()
+            return
+        }
+        let bells: [BellTime]
+        let lessons: [TimetableEntry]
+        let substitutions: [Substitution]
+        let exams: [Exam]
+        let homework: [Homework]
+        let events: [EventItem]
+        let holidays: [Holiday]
+        do {
+            bells = try context.fetch(FetchDescriptor<BellTime>())
+            lessons = try context.fetch(FetchDescriptor<TimetableEntry>())
+            substitutions = try context.fetch(FetchDescriptor<Substitution>())
+            exams = try context.fetch(FetchDescriptor<Exam>())
+            homework = try context.fetch(FetchDescriptor<Homework>())
+            events = try context.fetch(FetchDescriptor<EventItem>())
+            holidays = try context.fetch(FetchDescriptor<Holiday>())
+        } catch {
+            StoreHealth.shared.report(
+                title: "Připomínky se nepřepočítaly",
+                message: error.localizedDescription
+            )
+            return
+        }
 
         let planned = NotificationPlanner.plan(
             now: .now,
@@ -58,7 +95,13 @@ final class NotificationScheduler {
                 from: item.fireDate
             )
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-            center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: trigger)) { _ in }
+            center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: trigger)) { error in
+                guard let error else { return }
+                StoreHealth.shared.report(
+                    title: "Připomínku nejde naplánovat",
+                    message: error.localizedDescription
+                )
+            }
         }
     }
 }

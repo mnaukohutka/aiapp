@@ -19,36 +19,69 @@ enum PlanFilter: String, CaseIterable, Identifiable {
 
 struct PlanView: View {
     @Environment(\.modelContext) private var context
+    @Environment(StoreHealth.self) private var storeHealth
     @Query(sort: \Exam.date) private var exams: [Exam]
     @Query(sort: \Homework.dueDate) private var homework: [Homework]
 
     @State private var filter: PlanFilter = .all
-    @State private var editingExam: Exam?
-    @State private var editingHomework: Homework?
+    private enum PlanSheet: Identifiable {
+        case editExam(Exam)
+        case editHomework(Homework)
+        case addExam
+        case addHomework
+
+        var id: String {
+            switch self {
+            case .editExam(let exam): return "exam-\(exam.uuid.uuidString)"
+            case .editHomework(let task): return "homework-\(task.uuid.uuidString)"
+            case .addExam: return "add-exam"
+            case .addHomework: return "add-homework"
+            }
+        }
+    }
+
+    @State private var sheet: PlanSheet?
+    @State private var errorMessage: String?
+    @State private var showsError = false
 
     private var upcomingExams: [Exam] {
-        exams.filter { DayMath.startOfDay($0.date) >= DayMath.startOfDay(.now) }
+        exams
+            .filter { DayMath.startOfDay($0.date) >= DayMath.startOfDay(.now) }
+            .sorted(by: chronological)
     }
 
     private var openHomework: [Homework] {
         homework
             .filter { !$0.isDone }
-            .sorted { $0.dueDate < $1.dueDate }
+            .sorted(by: chronological)
     }
 
     private var doneHomework: [Homework] {
-        homework
-            .filter { $0.isDone }
-            .sorted { $0.dueDate > $1.dueDate }
-            .prefix(10)
-            .map { $0 }
+        Array(
+            homework
+                .filter { $0.isDone }
+                .sorted(by: chronological)
+                .suffix(10)
+        )
+    }
+
+    private func chronological(_ lhs: Exam, _ rhs: Exam) -> Bool {
+        let left = DayMath.startOfDay(lhs.date)
+        let right = DayMath.startOfDay(rhs.date)
+        return left == right ? lhs.period < rhs.period : left < right
+    }
+
+    private func chronological(_ lhs: Homework, _ rhs: Homework) -> Bool {
+        let left = DayMath.startOfDay(lhs.dueDate)
+        let right = DayMath.startOfDay(rhs.dueDate)
+        return left == right ? lhs.period < rhs.period : left < right
     }
 
     private var isEmpty: Bool {
         switch filter {
-        case .all: return upcomingExams.isEmpty && openHomework.isEmpty
+        case .all: return upcomingExams.isEmpty && openHomework.isEmpty && doneHomework.isEmpty
         case .exams: return upcomingExams.isEmpty
-        case .homework: return openHomework.isEmpty
+        case .homework: return openHomework.isEmpty && doneHomework.isEmpty
         }
     }
 
@@ -97,6 +130,25 @@ struct PlanView: View {
             .animation(.snappy(duration: 0.25), value: openHomework.count)
             .animation(.snappy(duration: 0.25), value: doneHomework.count)
             .navigationTitle("Plán")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button {
+                            sheet = .addExam
+                        } label: {
+                            Label("Písemka", systemImage: "exclamationmark.circle")
+                        }
+                        Button {
+                            sheet = .addHomework
+                        } label: {
+                            Label("Domácí úkol", systemImage: "clock")
+                        }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("Přidat")
+                }
+            }
             .overlay {
                 if isEmpty {
                     ContentUnavailableView(
@@ -106,18 +158,40 @@ struct PlanView: View {
                     )
                 }
             }
-            .sheet(item: $editingExam) { exam in
-                ExamForm(exam: exam)
+            .sheet(item: $sheet) { destination in
+                switch destination {
+                case .editExam(let exam): ExamForm(exam: exam)
+                case .editHomework(let task): HomeworkForm(homework: task)
+                case .addExam: ExamForm()
+                case .addHomework: HomeworkForm()
+                }
             }
-            .sheet(item: $editingHomework) { task in
-                HomeworkForm(homework: task)
+            .alert("Nepodařilo se uložit", isPresented: $showsError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "Zkus to znovu.")
             }
+        }
+    }
+
+    private func save(_ action: () -> Void) {
+        action()
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            errorMessage = error.localizedDescription
+            showsError = true
+            storeHealth.report(
+                title: "Změnu se nepodařilo uložit",
+                message: error.localizedDescription
+            )
         }
     }
 
     private func examRow(_ exam: Exam) -> some View {
         Button {
-            editingExam = exam
+            sheet = .editExam(exam)
         } label: {
             HStack(spacing: 12) {
                 SubjectBadge(
@@ -148,8 +222,7 @@ struct PlanView: View {
         .buttonStyle(.plain)
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
-                context.delete(exam)
-                try? context.save()
+                save { context.delete(exam) }
             } label: {
                 Label("Smazat", systemImage: "trash")
             }
@@ -162,8 +235,7 @@ struct PlanView: View {
             Button {
                 let willBeDone = !task.isDone
                 withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {
-                    task.isDone.toggle()
-                    try? context.save()
+                    save { task.isDone.toggle() }
                 }
                 if willBeDone {
                     Haptics.success()
@@ -205,11 +277,10 @@ struct PlanView: View {
             }
         }
         .contentShape(.rect)
-        .onTapGesture { editingHomework = task }
+        .onTapGesture { sheet = .editHomework(task) }
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
-                context.delete(task)
-                try? context.save()
+                save { context.delete(task) }
             } label: {
                 Label("Smazat", systemImage: "trash")
             }

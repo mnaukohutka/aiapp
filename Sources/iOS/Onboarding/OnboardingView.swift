@@ -3,6 +3,7 @@ import SwiftData
 
 struct OnboardingView: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(StoreHealth.self) private var storeHealth
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \BellTime.period) private var bells: [BellTime]
@@ -11,6 +12,8 @@ struct OnboardingView: View {
     @State private var addStarterSubjects = true
     @State private var district = ""
     @State private var isFinishing = false
+    @State private var errorMessage: String?
+    @State private var showsError = false
 
     private let lastPage = 3
 
@@ -49,9 +52,27 @@ struct OnboardingView: View {
             .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: page)
         }
         .background(Color.osaBackground)
-        .task {
-            Seeder.seedBellsIfNeeded(context: context)
+        .alert("Nepodařilo se připravit data", isPresented: $showsError) {
+            Button("Zkusit znovu", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "Zkontroluj volné místo a zkus to znovu.")
         }
+        .task {
+            do {
+                try Seeder.seedBellsIfNeeded(context: context)
+            } catch {
+                report(error)
+            }
+        }
+    }
+
+    private func report(_ error: Error) {
+        errorMessage = error.localizedDescription
+        showsError = true
+        storeHealth.report(
+            title: "Data se nepodařilo připravit",
+            message: error.localizedDescription
+        )
     }
 
     // MARK: - Stránky
@@ -236,15 +257,20 @@ struct OnboardingView: View {
 
     private func finish() {
         isFinishing = true
-        Seeder.seedBellsIfNeeded(context: context)
-        if addStarterSubjects {
-            Seeder.seedStarterSubjects(context: context)
-        }
-        settings.setResidence(district)
-        HolidaySync.sync(context: context, settings: settings)
-        settings.setDidFinishOnboarding(true)
-        Task {
-            await NotificationScheduler.shared.prepare(context: context, settings: settings)
+        do {
+            try Seeder.seedBellsIfNeeded(context: context)
+            if addStarterSubjects {
+                try Seeder.seedStarterSubjects(context: context)
+            }
+            settings.setResidence(district)
+            HolidaySync.sync(context: context, settings: settings)
+            settings.setDidFinishOnboarding(true)
+            Task {
+                await NotificationScheduler.shared.prepare(context: context, settings: settings)
+            }
+        } catch {
+            isFinishing = false
+            report(error)
         }
     }
 }
@@ -274,7 +300,7 @@ struct OnboardingBellRow: View {
             get: { DayMath.date(.now, minutes: bell.startMinute) },
             set: {
                 bell.startMinute = DayMath.minutesSinceMidnight($0)
-                try? context.save()
+                FormSave.saveReporting(context)
             }
         )
     }
@@ -284,7 +310,7 @@ struct OnboardingBellRow: View {
             get: { DayMath.date(.now, minutes: bell.endMinute) },
             set: {
                 bell.endMinute = DayMath.minutesSinceMidnight($0)
-                try? context.save()
+                FormSave.saveReporting(context)
             }
         )
     }

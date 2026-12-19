@@ -5,6 +5,7 @@ struct HolidaysView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Holiday.startDate) private var holidays: [Holiday]
     @State private var editing: Holiday?
+    @State private var isCreating = false
 
     var body: some View {
         List {
@@ -52,7 +53,7 @@ struct HolidaysView: View {
                 .swipeActions {
                     Button(role: .destructive) {
                         context.delete(holiday)
-                        try? context.save()
+                        FormSave.saveReporting(context)
                     } label: {
                         Label("Smazat", systemImage: "trash")
                     }
@@ -63,10 +64,7 @@ struct HolidaysView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    let holiday = Holiday(name: "Prázdniny", startDate: .now, endDate: .now)
-                    context.insert(holiday)
-                    try? context.save()
-                    editing = holiday
+                    isCreating = true
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -76,6 +74,9 @@ struct HolidaysView: View {
         .sheet(item: $editing) { holiday in
             HolidayEditor(holiday: holiday)
         }
+        .sheet(isPresented: $isCreating) {
+            HolidayEditor(holiday: nil)
+        }
     }
 }
 
@@ -83,13 +84,15 @@ struct HolidayEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
 
-    let holiday: Holiday
+    let holiday: Holiday?
 
     @State private var name = ""
     @State private var startDate = DayMath.startOfDay(.now)
     @State private var endDate = DayMath.startOfDay(.now)
     @State private var iconName = "sun.max.fill"
     @State private var didLoad = false
+    @State private var errorMessage: String?
+    @State private var showsError = false
 
     private let icons = [
         "sun.max.fill",
@@ -135,9 +138,14 @@ struct HolidayEditor: View {
                     Button("Zrušit") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Uložit") { save() }
+                    Button("Uložit", action: save)
                         .disabled(!isValid)
                 }
+            }
+            .alert("Nepodařilo se uložit", isPresented: $showsError) {
+                Button("Zkusit znovu", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "Zkontroluj údaje a zkus to znovu.")
             }
             .onAppear(perform: load)
         }
@@ -146,6 +154,7 @@ struct HolidayEditor: View {
     private func load() {
         guard !didLoad else { return }
         didLoad = true
+        guard let holiday else { return }
         name = holiday.name
         startDate = holiday.startDate
         endDate = holiday.endDate
@@ -153,12 +162,30 @@ struct HolidayEditor: View {
     }
 
     private func save() {
-        holiday.name = name.trimmingCharacters(in: .whitespaces)
-        holiday.startDate = DayMath.startOfDay(startDate)
-        holiday.endDate = max(DayMath.startOfDay(startDate), DayMath.startOfDay(endDate))
-        holiday.iconName = iconName
-        try? context.save()
-        Haptics.success()
-        dismiss()
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+
+        do {
+            try FormSave.perform(context) {
+                let target = holiday ?? Holiday(
+                    name: trimmed,
+                    startDate: startDate,
+                    endDate: endDate,
+                    iconName: iconName
+                )
+                if holiday == nil { context.insert(target) }
+                target.name = trimmed
+                target.startDate = DayMath.startOfDay(startDate)
+                target.endDate = max(DayMath.startOfDay(startDate), DayMath.startOfDay(endDate))
+                target.iconName = iconName
+                // Ruční úprava už nesmí být přepsána automatickou synchronizací.
+                target.isGenerated = false
+            }
+            Haptics.success()
+            dismiss()
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            showsError = true
+        }
     }
 }

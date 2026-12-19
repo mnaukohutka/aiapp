@@ -1,39 +1,39 @@
-# Osa 0.6.1.3 — výraznější barvy předmětů a Přehled na iPadu
+# Osa 0.6.2 — spolehlivá data, klidnější formuláře
 
 Nepodepsaná IPA pro sideloading (AltStore, Sideloadly, Xcode) s vlastním Apple ID.
 
-## Barvy předmětů
+## Data vydrží
 
-Automatická paleta má teď 48 odstínů rozložených po celém barevném kruhu.
-Předměty, které dřív vycházely skoro stejně — třeba Němčina, Chemie a Zeměpis —
-mají výrazně odlišné barvy.
+- Ukládání je transakční. Když se zápis nepovede, aplikace změny vrátí a ukáže
+  srozumitelnou chybu místo tichého selhání.
+- Když hlavní databázi nejde otevřít, aplikace zkusí záložní umístění a potom
+  dočasné úložiště. Stav úložiště je vidět v Nastavení a v horním banneru.
+- Záznamy mají stabilní UUID. Opraví se i starší data, kde by po migraci
+  vznikly duplicitní identifikátory.
+- Přejmenování předmětu se propíše do rozvrhu, suplování, písemek i úkolů.
+  Chybějící vazby se doplní podle názvu předmětu.
 
-Při kreslení Přehledu se navíc barvy pro daný den porovnají. Když by dva
-předměty vyšly podobně, druhý dostane vzdálenější odstín. Stejná barva se
-použije i v detailu hodiny.
+## Formuláře
 
-## iPad na šířku
+- Písemka, úkol, událost, předmět, hodina i volno hlásí chybu při ukládání.
+- Nový předmět nebo hodina se nevytvoří dvakrát. Duplicitní název předmětu
+  a duplicitní hodina zvonění se odmítnou s vysvětlením.
+- Událost nejde uložit s prázdným názvem nebo s koncem před začátkem.
+- Formuláře se už neukládají rozpracované. Zavírají se až po úspěšném zápisu.
+- Prázdný den nabídne rychlé přidání písemky, úkolu nebo události.
 
-Na širokém iPadu se Přehled rozdělí na dvě části:
+## Přehled a značky
 
-- vlevo zůstává osa dne,
-- vpravo je detail vybrané hodiny a seznam nadcházejících písemek a úkolů.
+- Tečky písemek a úkolů respektují prázdniny a svátky.
+- V ose dne jsou vidět ikony písemky, úkolu a suplování přímo u hodiny.
+- Souhrn dne ukáže počet hodin, písemek a úkolů, nebo „Volný den“.
+- Barvy předmětů jsou stejné v seznamu, ose, detailu, widgetu i na Watch.
 
-Klepnutím na hodinu v ose se hodina vybere. Šipka v kartě otevře plný detail.
-Na iPhonu a v úzkém okně zůstává jednosloupcový pohled.
+## Plynulejší běh
 
-## Dvouhodinovky a tečky
-
-Dvě stejné hodiny za sebou se spojí do jednoho bloku i přes přestávku.
-Uvnitř bloku zůstávají dvě tečky přítomnosti; o přestávce se stáhnou
-do středu a splynou v jednu, na začátku druhé hodiny se zase rozdělí.
-
-Tečky kloužou po obvodu hodiny nebo události a plynule reagují na přítomnost.
-
-## Přepnutí dne
-
-Osa se jen neprolne. Prvky si drží identitu podle předmětu, takže se posouvají,
-roztahují a smršťují. Co na dni chybí, zmizí; co přibylo, se objeví.
+- Osa se překresluje jednou za minutu místo dvakrát za sekundu.
+- Přechodová uvítací obrazovka zmizela. Den začíná rovnou přehledem.
+- Vzhledové doplňky zůstávají jen tam, kde pomáhají orientaci.
 
 ## Známá omezení
 

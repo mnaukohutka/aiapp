@@ -3,6 +3,7 @@ import SwiftData
 
 struct SettingsView: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(StoreHealth.self) private var storeHealth
     @Environment(\.modelContext) private var context
     @Query private var bells: [BellTime]
     @Query private var subjects: [Subject]
@@ -11,6 +12,8 @@ struct SettingsView: View {
 
     @State private var showResetAlert = false
     @State private var snapshotDate: Date?
+    @State private var errorMessage: String?
+    @State private var showsError = false
 
     private var snapshotText: String {
         guard let snapshotDate else { return "žádná" }
@@ -134,7 +137,13 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Data") {
+                Section {
+                    LabeledContent("Úložiště", value: storeHealth.mode.title)
+                    if let error = storeHealth.lastError {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     Button {
                         showResetAlert = true
                     } label: {
@@ -160,11 +169,25 @@ struct SettingsView: View {
             .onAppear { snapshotDate = WidgetBridge.lastSnapshotDate() }
             .alert("Smazat všechna data?", isPresented: $showResetAlert) {
                 Button("Smazat", role: .destructive) {
-                    Seeder.resetEverything(context: context)
+                    do {
+                        try Seeder.resetEverything(context: context)
+                    } catch {
+                        errorMessage = error.localizedDescription
+                        showsError = true
+                        storeHealth.report(
+                            title: "Data se nepodařilo smazat",
+                            message: error.localizedDescription
+                        )
+                    }
                 }
                 Button("Zrušit", role: .cancel) {}
             } message: {
                 Text("Smaže rozvrh, předměty, písemky, úkoly i události. Akce nejde vrátit.")
+            }
+            .alert("Nepodařilo se smazat data", isPresented: $showsError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "Zkus to znovu.")
             }
         }
     }
@@ -190,7 +213,7 @@ struct AccentPickerView: View {
                                 if color.hex == settings.state.accentHex {
                                     Image(systemName: "checkmark")
                                         .font(.system(size: 18, weight: .bold))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Color(palette: color).readableForeground)
                                 }
                             }
                     }

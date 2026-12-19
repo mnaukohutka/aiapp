@@ -67,7 +67,7 @@ struct IconLibraryView: View {
                     } label: {
                         Image(systemName: icon)
                             .font(.system(size: 18, weight: .medium))
-                            .foregroundStyle(selection == icon ? Color.white : Color.primary)
+                            .foregroundStyle(selection == icon ? accent.readableForeground : Color.primary)
                             .frame(width: 44, height: 44)
                             .background(
                                 selection == icon ? accent : Color.osaFill,

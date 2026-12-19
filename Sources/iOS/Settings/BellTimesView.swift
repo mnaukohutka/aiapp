@@ -6,6 +6,7 @@ struct BellTimesView: View {
     @Query(sort: \BellTime.period) private var bells: [BellTime]
 
     @State private var editing: BellTime?
+    @State private var isCreating = false
 
     var body: some View {
         List {
@@ -26,7 +27,7 @@ struct BellTimesView: View {
                     .swipeActions {
                         Button(role: .destructive) {
                             context.delete(bell)
-                            try? context.save()
+                            FormSave.saveReporting(context)
                         } label: {
                             Label("Smazat", systemImage: "trash")
                         }
@@ -40,7 +41,7 @@ struct BellTimesView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    addBell()
+                    isCreating = true
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -50,29 +51,25 @@ struct BellTimesView: View {
         .sheet(item: $editing) { bell in
             BellEditorSheet(bell: bell)
         }
-    }
-
-    private func addBell() {
-        let nextPeriod = (bells.map(\.period).max() ?? 0) + 1
-        let previous = bells.last
-        let start = previous.map { $0.endMinute + 10 } ?? 8 * 60
-        let bell = BellTime(period: nextPeriod, startMinute: start, endMinute: start + 45)
-        context.insert(bell)
-        try? context.save()
-        editing = bell
+        .sheet(isPresented: $isCreating) {
+            BellEditorSheet(bell: nil)
+        }
     }
 }
 
 struct BellEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @Query(sort: \BellTime.period) private var bells: [BellTime]
 
-    let bell: BellTime
+    let bell: BellTime?
 
     @State private var period: Int = 0
     @State private var startMinute: Int = 8 * 60
     @State private var endMinute: Int = 8 * 60 + 45
     @State private var didLoad = false
+    @State private var errorMessage: String?
+    @State private var showsError = false
 
     private var isValid: Bool { endMinute > startMinute && period >= 0 }
 
@@ -99,23 +96,57 @@ struct BellEditorSheet: View {
                     Button("Zrušit") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Uložit") {
-                        bell.period = period
-                        bell.startMinute = startMinute
-                        bell.endMinute = endMinute
-                        try? context.save()
-                        dismiss()
-                    }
-                    .disabled(!isValid)
+                    Button("Uložit", action: save)
+                        .disabled(!isValid)
                 }
             }
-            .onAppear {
-                guard !didLoad else { return }
-                didLoad = true
-                period = bell.period
-                startMinute = bell.startMinute
-                endMinute = bell.endMinute
+            .alert("Nepodařilo se uložit", isPresented: $showsError) {
+                Button("Zkusit znovu", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "Zkontroluj údaje a zkus to znovu.")
             }
+            .onAppear(perform: load)
+        }
+    }
+
+    private func load() {
+        guard !didLoad else { return }
+        didLoad = true
+        guard let bell else {
+            period = (bells.map(\.period).max() ?? 0) + 1
+            let start = (bells.last?.endMinute).map { $0 + 10 } ?? 8 * 60
+            startMinute = start
+            endMinute = start + 45
+            return
+        }
+        period = bell.period
+        startMinute = bell.startMinute
+        endMinute = bell.endMinute
+    }
+
+    private func save() {
+        guard isValid else { return }
+
+        do {
+            if bells.contains(where: { candidate in
+                if let bell, candidate === bell { return false }
+                return candidate.period == period
+            }) {
+                throw FormSaveError.duplicatePeriod(period)
+            }
+
+            try FormSave.perform(context) {
+                let target = bell ?? BellTime(period: period, startMinute: startMinute, endMinute: endMinute)
+                if bell == nil { context.insert(target) }
+                target.period = period
+                target.startMinute = startMinute
+                target.endMinute = endMinute
+            }
+            Haptics.success()
+            dismiss()
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            showsError = true
         }
     }
 }

@@ -2,7 +2,6 @@ import SwiftUI
 import SwiftData
 
 struct SubstitutionForm: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query(sort: \Subject.name) private var subjects: [Subject]
     @Query(sort: \BellTime.period) private var bells: [BellTime]
@@ -13,6 +12,8 @@ struct SubstitutionForm: View {
     @State private var period: Int?
     @State private var subjectName = ""
     @State private var subjectShort = ""
+    @State private var subjectID: UUID?
+    @State private var selectedSubjectName: String?
     @State private var teacher = ""
     @State private var teacherShort = ""
     @State private var room = ""
@@ -72,6 +73,8 @@ struct SubstitutionForm: View {
                         subjects: subjects,
                         allowsNewSubject: false
                     ) { subject in
+                        subjectID = subject.uuid
+                        selectedSubjectName = subject.name
                         teacher = subject.teacher
                         teacherShort = subject.teacherShort
                         room = subject.room
@@ -99,6 +102,22 @@ struct SubstitutionForm: View {
         didPrefill = true
         if let prefillDate { date = DayMath.startOfDay(prefillDate) }
         if let prefillPeriod { period = prefillPeriod }
+
+        if let period, let existing = substitutions.first(where: {
+            DayMath.isSameDay($0.date, date) && $0.period == period
+        }) {
+            subjectName = existing.subjectName
+            subjectShort = existing.subjectShort
+            subjectID = existing.subjectID
+            selectedSubjectName = existing.subjectName
+            teacher = existing.teacher
+            teacherShort = existing.teacherShort
+            room = existing.room
+            iconName = existing.iconName
+            isCancelled = existing.isCancelled
+            return
+        }
+
         guard let prefillSubject, subjectName.isEmpty,
               let subject = subjects.first(where: {
                   Palette.normalized($0.name) == Palette.normalized(prefillSubject)
@@ -106,14 +125,16 @@ struct SubstitutionForm: View {
         else { return }
         subjectName = subject.name
         subjectShort = subject.shortName
+        subjectID = subject.uuid
+        selectedSubjectName = subject.name
         teacher = subject.teacher
         teacherShort = subject.teacherShort
         room = subject.room
         iconName = subject.iconName
     }
 
-    private func save() {
-        guard let period else { return }
+    private func save() throws {
+        guard let period else { throw FormSaveError.missingPeriod }
         let typed = subjectName.trimmingCharacters(in: .whitespaces)
         let name = typed.isEmpty
             ? (scheduledLesson?.subjectName ?? "Odpadlá hodina")
@@ -121,6 +142,12 @@ struct SubstitutionForm: View {
         let icon = typed.isEmpty
             ? (scheduledLesson?.iconName ?? "minus.circle.fill")
             : iconName
+        let matchedID = subjects.first {
+            Palette.normalized($0.name) == Palette.normalized(name)
+        }?.uuid
+        let linkedID = typed.isEmpty
+            ? scheduledLesson?.subjectID
+            : (matchedID ?? (selectedSubjectName == name ? subjectID : nil))
         let day = DayMath.startOfDay(date)
         let existing = substitutions.first {
             DayMath.isSameDay($0.date, day) && $0.period == period
@@ -129,6 +156,7 @@ struct SubstitutionForm: View {
         if let existing {
             existing.subjectName = name
             existing.subjectShort = subjectShort
+            existing.subjectID = linkedID
             existing.teacher = teacher
             existing.teacherShort = teacherShort
             existing.room = room
@@ -145,12 +173,11 @@ struct SubstitutionForm: View {
                     teacherShort: teacherShort,
                     room: room,
                     iconName: icon,
-                    isCancelled: isCancelled
+                    isCancelled: isCancelled,
+                    subjectID: linkedID
                 )
             )
         }
-        try? context.save()
-        Haptics.success()
-        dismiss()
+        try context.save()
     }
 }

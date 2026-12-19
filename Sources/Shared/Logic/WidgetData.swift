@@ -75,11 +75,14 @@ struct WidgetData: Codable, Equatable {
 
     /// Přečte poslední snímek. Když chybí, zkusí databázi (např. první spuštění).
     static func load(now: Date = .now) -> WidgetData {
-        if var cached = snapshot(), DayMath.isSameDay(cached.generatedAt, now) {
+        if var cached = snapshot() {
             cached.fromSnapshot = true
             return cached
         }
-        return make(now: now, context: ModelContext(OsaStore.makeContainer()))
+        guard let container = OsaStore.bootstrap().container else {
+            return WidgetData(generatedAt: now)
+        }
+        return make(now: now, context: ModelContext(container))
     }
 
     /// Snímek ze sdíleného úložiště. Zkouší UserDefaults i soubor.
@@ -145,7 +148,7 @@ struct WidgetData: Codable, Equatable {
         for exam in exams where DayMath.startOfDay(exam.date) >= today {
             tasks.append(
                 WidgetTask(
-                    id: "exam-\(exam.subjectName)-\(exam.date.timeIntervalSince1970)",
+                    id: "exam-\(exam.uuid.uuidString)",
                     kind: .exam,
                     subject: exam.subjectName,
                     detail: exam.topic,
@@ -159,7 +162,7 @@ struct WidgetData: Codable, Equatable {
         for task in homework where !task.isDone {
             tasks.append(
                 WidgetTask(
-                    id: "homework-\(task.subjectName)-\(task.dueDate.timeIntervalSince1970)",
+                    id: "homework-\(task.uuid.uuidString)",
                     kind: .homework,
                     subject: task.subjectName,
                     detail: task.note,

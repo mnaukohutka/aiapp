@@ -56,7 +56,7 @@ struct DayStrip: View {
                 .foregroundStyle(isToday ? Color.osaToday : (hasExam ? Color.osaExam : Color.secondary))
             Text("\(number)")
                 .font(.system(.title3, design: .rounded, weight: .semibold))
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .foregroundStyle(isSelected ? accent.readableForeground : Color.primary)
             HStack(spacing: 3) {
                 if hasExam {
                     Circle().fill(Color.osaExam).frame(width: 4, height: 4)

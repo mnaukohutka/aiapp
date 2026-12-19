@@ -16,7 +16,6 @@ struct OverviewView: View {
     @Query(sort: \Holiday.startDate) private var holidays: [Holiday]
 
     @State private var selectedDate = DayMath.startOfDay(.now)
-    @State private var showGreeting = true
     @State private var detailItem: DayItem?
     @State private var selectedItemID: String?
 
@@ -65,17 +64,13 @@ struct OverviewView: View {
             selectedItemID = nil
             detailItem = nil
         }
-        .task {
-            try? await Task.sleep(for: .seconds(3.2))
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) { showGreeting = false }
-        }
     }
 
     private func timelineColumn(maxWidth: CGFloat, wide: Bool) -> some View {
         VStack(spacing: 0) {
             summaryRow
             TimelineView(.animation(
-                minimumInterval: 0.5,
+                minimumInterval: 60,
                 paused: reduceMotion || !DayMath.isSameDay(selectedDate, .now)
             )) { context in
                 timeline(now: context.date, wide: wide)
@@ -89,27 +84,13 @@ struct OverviewView: View {
     // MARK: - Hlavička
 
     private var header: some View {
-        ZStack {
-            if showGreeting {
-                GreetingView(
-                    date: selectedDate,
-                    title: greetingTitle,
-                    note: greetingNote,
-                    tint: Color(palette: settings.accent)
-                )
-                    .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .move(edge: .top))))
-            } else {
-                DayStrip(
-                    selectedDate: $selectedDate,
-                    examDays: examDays,
-                    homeworkDays: homeworkDays,
-                    accent: Color(palette: settings.accent)
-                )
-                .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .bottom)), removal: .opacity))
-            }
-        }
+        DayStrip(
+            selectedDate: $selectedDate,
+            examDays: examDays,
+            homeworkDays: homeworkDays,
+            accent: Color(palette: settings.accent)
+        )
         .frame(height: 96)
-        .clipped()
         .frame(maxWidth: 860)
         .frame(maxWidth: .infinity)
     }
@@ -129,8 +110,8 @@ struct OverviewView: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-            } else if !dayItems.isEmpty {
-                Text("\(dayItems.filter { $0.kind == .lesson }.count) hodin")
+            } else {
+                Text(dayStatusText)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
             }
@@ -393,7 +374,7 @@ struct OverviewView: View {
         var tasks: [SidebarTask] = []
         for exam in exams where exam.date >= start && exam.date < end {
             tasks.append(SidebarTask(
-                id: "exam-\(exam.persistentModelID)",
+                id: "exam-\(exam.uuid.uuidString)",
                 kind: .exam,
                 subjectName: exam.subjectName,
                 detail: exam.topic.isEmpty ? "Písemka" : exam.topic,
@@ -403,7 +384,7 @@ struct OverviewView: View {
         }
         for item in homework where !item.isDone && item.dueDate >= start && item.dueDate < end {
             tasks.append(SidebarTask(
-                id: "homework-\(item.persistentModelID)",
+                id: "homework-\(item.uuid.uuidString)",
                 kind: .homework,
                 subjectName: item.subjectName,
                 detail: item.note.isEmpty ? "Domácí úkol" : item.note,
@@ -417,41 +398,6 @@ struct OverviewView: View {
             if lhs.kind != rhs.kind { return lhs.kind == .exam }
             return lhs.period < rhs.period
         }
-    }
-
-    /// Pozdrav, který reaguje na to, co dneska skutečně je.
-    private var greetingTitle: String {
-        if selectedHoliday != nil { return "Volno" }
-        let lessons = dayItems.filter { $0.kind == .lesson && !$0.isCancelled }.count
-        let examsToday = dayItems.filter { $0.hasExam }.count
-        let hour = DayMath.calendar.component(.hour, from: .now)
-
-        if lessons == 0 { return "Dneska čistý štít" }
-        if examsToday > 0 {
-            return examsToday == 1 ? "Dnes jedna písemka" : "Dnes \(examsToday) písemky"
-        }
-        if DayMath.weekday(of: selectedDate) == 5, hour >= 12 { return "Ještě kousek a je víkend" }
-        switch hour {
-        case 5..<10: return "Dobré ráno"
-        case 10..<18: return "Pěkný den"
-        default: return "Dobrý večer"
-        }
-    }
-
-    private var greetingNote: String? {
-        if let holiday = selectedHoliday { return holiday.name }
-        let examsToday = dayItems.filter { $0.hasExam }.count
-        let openToday = homework.filter {
-            !$0.isDone && DayMath.isSameDay($0.dueDate, selectedDate)
-        }.count
-        var parts: [String] = []
-        if examsToday > 0 { parts.append(examsToday == 1 ? "1 písemka" : "\(examsToday) písemky") }
-        if openToday > 0 { parts.append(openToday == 1 ? "1 úkol" : "\(openToday) úkoly") }
-        if parts.isEmpty {
-            let lessons = dayItems.filter { $0.kind == .lesson }.count
-            if lessons > 0 { parts.append("\(lessons) hodin") }
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// Kolik zbývá do konce školy, v pátek do víkendu.
@@ -520,16 +466,36 @@ struct OverviewView: View {
         )
     }
 
+    private var dayStatusText: String {
+        let lessons = dayItems.filter {
+            $0.kind == .lesson && !$0.isCancelled && !$0.isConflict
+        }.count
+        let exams = dayItems.filter(\.hasExam).count
+        let homework = dayItems.filter(\.hasHomework).count
+        guard lessons > 0 || exams > 0 || homework > 0 else { return "Volný den" }
+        var parts: [String] = []
+        if lessons > 0 { parts.append("\(lessons) hodin") }
+        if exams > 0 { parts.append("\(exams) pís.") }
+        if homework > 0 { parts.append("\(homework) úkolů") }
+        return parts.joined(separator: " · ")
+    }
+
     private var selectedHoliday: HolidayRange? {
         HolidayCalendar.range(on: selectedDate, in: holidays.map(\.range))
     }
 
     private var examDays: Set<Date> {
-        Set(exams.map { DayMath.startOfDay($0.date) })
+        let ranges = holidays.map(\.range)
+        return Set(exams.filter {
+            HolidayCalendar.range(on: $0.date, in: ranges) == nil
+        }.map { DayMath.startOfDay($0.date) })
     }
 
     private var homeworkDays: Set<Date> {
-        Set(homework.filter { !$0.isDone }.map { DayMath.startOfDay($0.dueDate) })
+        let ranges = holidays.map(\.range)
+        return Set(homework.filter {
+            !$0.isDone && HolidayCalendar.range(on: $0.dueDate, in: ranges) == nil
+        }.map { DayMath.startOfDay($0.dueDate) })
     }
 
     private func fillState(now: Date) -> DayFill {
@@ -537,109 +503,5 @@ struct OverviewView: View {
         if selectedDate < today { return .all }
         if selectedDate > today { return .none }
         return .minute(DayMath.minutesSinceMidnight(now))
-    }
-}
-
-struct GreetingView: View {
-    let date: Date
-    var title: String? = nil
-    var note: String? = nil
-    var tint: Color = .accentColor
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var appeared = false
-
-    private var greeting: String {
-        guard let title else {
-            let hour = DayMath.calendar.component(.hour, from: .now)
-            switch hour {
-            case 5..<10: return "Dobré ráno"
-            case 10..<18: return "Pěkný den"
-            default: return "Dobrý večer"
-            }
-        }
-        return title
-    }
-
-    private var iconName: String {
-        if note != nil, title == "Volno" { return "party.popper.fill" }
-        if title?.contains("písemk") == true { return "exclamationmark.circle.fill" }
-        if title == "Dneska čistý štít" { return "sparkles" }
-        let hour = DayMath.calendar.component(.hour, from: .now)
-        switch hour {
-        case 5..<10: return "sunrise.fill"
-        case 10..<18: return "sun.max.fill"
-        default: return "moon.stars.fill"
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: iconName)
-                .font(.system(size: 23, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 48, height: 48)
-                .background(tint.opacity(0.14), in: .circle)
-                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
-                .scaleEffect(appeared ? 1 : 0.8)
-                .opacity(appeared ? 1 : 0)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(greeting)
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                HStack(spacing: 6) {
-                    Text("\(DayMath.weekdayLong(DayMath.weekday(of: date))) \(DayMath.dayNumber(date))")
-                    if let note {
-                        Text("·")
-                        Text(note)
-                            .foregroundStyle(Color.secondary.opacity(0.9))
-                    }
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            }
-            .offset(y: appeared ? 0 : 6)
-            .opacity(appeared ? 1 : 0)
-
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 4)
-        .onAppear {
-            guard !reduceMotion else {
-                appeared = true
-                return
-            }
-            withAnimation(.snappy(duration: 0.5)) { appeared = true }
-        }
-    }
-}
-
-struct EmptyDayView: View {
-    let date: Date
-    var holiday: HolidayRange? = nil
-
-    private var title: String {
-        if let holiday { return holiday.name }
-        return DayMath.isSameDay(date, .now) ? "Dnes nic v plánu" : "Volný den"
-    }
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Image(systemName: holiday?.iconName ?? "cup.and.saucer.fill")
-                .font(.system(.largeTitle, weight: .regular))
-                .foregroundStyle(.tertiary)
-            Text(title)
-                .font(.headline)
-            Text(holiday == nil ? "Žádné hodiny ani události. Užij si volno." : "Prázdniny. Žádné hodiny ani úkoly.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
     }
 }

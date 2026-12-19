@@ -5,6 +5,7 @@ struct SubjectsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Subject.name) private var subjects: [Subject]
     @State private var editing: Subject?
+    @State private var isCreating = false
 
     var body: some View {
         List {
@@ -45,7 +46,7 @@ struct SubjectsView: View {
                 .swipeActions {
                     Button(role: .destructive) {
                         context.delete(subject)
-                        try? context.save()
+                        FormSave.saveReporting(context)
                     } label: {
                         Label("Smazat", systemImage: "trash")
                     }
@@ -56,10 +57,7 @@ struct SubjectsView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    let subject = Subject(name: "Nový předmět")
-                    context.insert(subject)
-                    try? context.save()
-                    editing = subject
+                    isCreating = true
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -69,14 +67,18 @@ struct SubjectsView: View {
         .sheet(item: $editing) { subject in
             SubjectEditor(subject: subject)
         }
+        .sheet(isPresented: $isCreating) {
+            SubjectEditor(subject: nil)
+        }
     }
 }
 
 struct SubjectEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @Query private var subjects: [Subject]
 
-    let subject: Subject
+    let subject: Subject?
 
     @State private var name = ""
     @State private var shortName = ""
@@ -85,6 +87,8 @@ struct SubjectEditor: View {
     @State private var room = ""
     @State private var iconName = "book.closed.fill"
     @State private var didLoad = false
+    @State private var errorMessage: String?
+    @State private var showsError = false
 
     private var isValid: Bool {
         !name.trimmingCharacters(in: .whitespaces).isEmpty
@@ -117,29 +121,68 @@ struct SubjectEditor: View {
                     Button("Zrušit") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Uložit") {
-                        subject.name = name.trimmingCharacters(in: .whitespaces)
-                        subject.shortName = shortName
-                        subject.teacher = teacher
-                        subject.teacherShort = teacherShort
-                        subject.room = room
-                        subject.iconName = iconName
-                        try? context.save()
-                        dismiss()
-                    }
-                    .disabled(!isValid)
+                    Button("Uložit", action: save)
+                        .disabled(!isValid)
                 }
             }
-            .onAppear {
-                guard !didLoad else { return }
-                didLoad = true
-                name = subject.name
-                shortName = subject.shortName
-                teacher = subject.teacher
-                teacherShort = subject.teacherShort
-                room = subject.room
-                iconName = subject.iconName
+            .alert("Nepodařilo se uložit", isPresented: $showsError) {
+                Button("Zkusit znovu", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "Zkontroluj údaje a zkus to znovu.")
             }
+            .onAppear(perform: load)
+        }
+    }
+
+    private func load() {
+        guard !didLoad else { return }
+        didLoad = true
+        guard let subject else { return }
+        name = subject.name
+        shortName = subject.shortName
+        teacher = subject.teacher
+        teacherShort = subject.teacherShort
+        room = subject.room
+        iconName = subject.iconName
+    }
+
+    private func save() {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+
+        do {
+            let normalized = Palette.normalized(trimmed)
+            if subjects.contains(where: { candidate in
+                if let subject, candidate === subject { return false }
+                return Palette.normalized(candidate.name) == normalized
+            }) {
+                throw FormSaveError.duplicateSubject(trimmed)
+            }
+
+            let previousName = subject?.name
+            try FormSave.perform(context) {
+                let target = subject ?? Subject(name: trimmed)
+                if subject == nil { context.insert(target) }
+                target.name = trimmed
+                target.shortName = shortName
+                target.teacher = teacher
+                target.teacherShort = teacherShort
+                target.room = room
+                target.iconName = iconName
+                if let subject, let previousName, previousName != trimmed {
+                    try DataMigration.renameSubject(
+                        subject,
+                        from: previousName,
+                        to: trimmed,
+                        context: context
+                    )
+                }
+            }
+            Haptics.success()
+            dismiss()
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            showsError = true
         }
     }
 }
@@ -161,7 +204,7 @@ struct IconPickerGrid: View {
                 } label: {
                     Image(systemName: icon)
                         .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(selection == icon ? Color.white : Color.primary)
+                        .foregroundStyle(selection == icon ? Color.accentColor.readableForeground : Color.primary)
                         .frame(width: 44, height: 44)
                         .background(
                             selection == icon ? Color.accentColor : Color.osaFill,

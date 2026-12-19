@@ -24,7 +24,7 @@ struct TimetableView: View {
                             .swipeActions {
                                 Button(role: .destructive) {
                                     context.delete(entry)
-                                    try? context.save()
+                                    FormSave.saveReporting(context)
                                 } label: {
                                     Label("Smazat", systemImage: "trash")
                                 }
@@ -102,6 +102,7 @@ struct LessonEditor: View {
 
     @Query(sort: \Subject.name) private var subjects: [Subject]
     @Query(sort: \BellTime.period) private var bells: [BellTime]
+    @Query private var entries: [TimetableEntry]
 
     @State private var weekday = DayMath.weekday(of: .now)
     @State private var period = 1
@@ -109,6 +110,8 @@ struct LessonEditor: View {
     @State private var customWeeks = 5
     @State private var subjectName = ""
     @State private var subjectShort = ""
+    @State private var subjectID: UUID?
+    @State private var selectedSubjectName: String?
     @State private var teacher = ""
     @State private var teacherShort = ""
     @State private var room = ""
@@ -116,6 +119,8 @@ struct LessonEditor: View {
     @State private var didLoad = false
     @State private var showNewSubjectAlert = false
     @State private var newSubjectName = ""
+    @State private var errorMessage: String?
+    @State private var showsError = false
 
     private var periods: [Int] {
         bells.isEmpty ? [1] : bells.map(\.period)
@@ -198,9 +203,14 @@ struct LessonEditor: View {
                     Button("Zrušit") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Uložit", action: save)
+                    Button("Uložit", action: saveTapped)
                         .disabled(!isValid)
                 }
+            }
+            .alert("Nepodařilo se uložit", isPresented: $showsError) {
+                Button("Zkusit znovu", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "Zkontroluj údaje a zkus to znovu.")
             }
             .alert("Nový předmět", isPresented: $showNewSubjectAlert) {
                 TextField("Název", text: $newSubjectName)
@@ -228,6 +238,8 @@ struct LessonEditor: View {
         customWeeks = weeks
         subjectName = entry.subjectName
         subjectShort = entry.subjectShort
+        subjectID = entry.subjectID
+        selectedSubjectName = entry.subjectName
         teacher = entry.teacher
         teacherShort = entry.teacherShort
         room = entry.room
@@ -240,6 +252,8 @@ struct LessonEditor: View {
             Palette.normalized($0.name) == Palette.normalized(name)
         }) else { return }
         subjectShort = template.shortName
+        subjectID = template.uuid
+        selectedSubjectName = template.name
         teacher = template.teacher
         teacherShort = template.teacherShort
         room = template.room
@@ -249,43 +263,84 @@ struct LessonEditor: View {
     private func createSubject() {
         let trimmed = newSubjectName.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
-        let subject = Subject(name: trimmed)
-        context.insert(subject)
-        try? context.save()
-        subjectName = trimmed
-        applyTemplate(named: trimmed)
-        newSubjectName = ""
+
+        do {
+            if subjects.contains(where: {
+                Palette.normalized($0.name) == Palette.normalized(trimmed)
+            }) {
+                throw FormSaveError.duplicateSubject(trimmed)
+            }
+            let subject = Subject(name: trimmed)
+            try FormSave.perform(context) {
+                context.insert(subject)
+            }
+            subjectName = trimmed
+            applyTemplate(named: trimmed)
+            subjectID = subject.uuid
+            selectedSubjectName = trimmed
+            newSubjectName = ""
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            showsError = true
+        }
     }
 
-    private func save() {
-        let name = subjectName.trimmingCharacters(in: .whitespaces)
-        if let entry {
-            entry.weekday = weekday
-            entry.period = period
-            entry.repeatWeeks = resolvedWeeks
-            entry.subjectName = name
-            entry.subjectShort = subjectShort
-            entry.teacher = teacher
-            entry.teacherShort = teacherShort
-            entry.room = room
-            entry.iconName = iconName
-        } else {
-            let newEntry = TimetableEntry(
-                weekday: weekday,
-                period: period,
-                subjectName: name,
-                subjectShort: subjectShort,
-                teacher: teacher,
-                teacherShort: teacherShort,
-                room: room,
-                iconName: iconName,
-                repeatWeeks: resolvedWeeks,
-                anchorDate: DayMath.startOfWeek(.now)
-            )
-            context.insert(newEntry)
+    private func saveTapped() {
+        do {
+            try save()
+            Haptics.success()
+            dismiss()
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            showsError = true
         }
-        try? context.save()
-        Haptics.success()
-        dismiss()
+    }
+
+    private func save() throws {
+        let name = subjectName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { throw FormSaveError.emptySubject }
+        let matchedID = subjects.first {
+            Palette.normalized($0.name) == Palette.normalized(name)
+        }?.uuid
+        let linkedID = matchedID
+            ?? (selectedSubjectName == name ? subjectID : nil)
+            ?? (entry?.subjectName == name ? entry?.subjectID : nil)
+
+        if entries.contains(where: { candidate in
+            if let entry, candidate === entry { return false }
+            return candidate.weekday == weekday && candidate.period == period
+        }) {
+            throw FormSaveError.overlappingLesson("\(weekday). den, \(period). hodina")
+        }
+
+        try FormSave.perform(context) {
+            if let entry {
+                entry.weekday = weekday
+                entry.period = period
+                entry.repeatWeeks = resolvedWeeks
+                entry.subjectName = name
+                entry.subjectShort = subjectShort
+                entry.subjectID = linkedID
+                entry.teacher = teacher
+                entry.teacherShort = teacherShort
+                entry.room = room
+                entry.iconName = iconName
+            } else {
+                let newEntry = TimetableEntry(
+                    weekday: weekday,
+                    period: period,
+                    subjectName: name,
+                    subjectShort: subjectShort,
+                    teacher: teacher,
+                    teacherShort: teacherShort,
+                    room: room,
+                    iconName: iconName,
+                    repeatWeeks: resolvedWeeks,
+                    anchorDate: DayMath.startOfWeek(.now),
+                    subjectID: linkedID
+                )
+                context.insert(newEntry)
+            }
+        }
     }
 }

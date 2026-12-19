@@ -2,7 +2,6 @@ import SwiftUI
 import SwiftData
 
 struct EventForm: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query private var events: [EventItem]
     @Query(sort: \BellTime.period) private var bells: [BellTime]
@@ -178,8 +177,10 @@ struct EventForm: View {
         repeatDays = event.repeatDays ?? 0
     }
 
-    private func save() {
+    private func save() throws {
         let name = title.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { throw FormSaveError.emptyTitle }
+        guard endMinute > startMinute else { throw FormSaveError.invalidTimeRange }
         if let event {
             event.title = name
             event.date = DayMath.startOfDay(date)
@@ -203,8 +204,6 @@ struct EventForm: View {
                 )
             )
         }
-        try? context.save()
-        Haptics.success()
-        dismiss()
+        try context.save()
     }
 }

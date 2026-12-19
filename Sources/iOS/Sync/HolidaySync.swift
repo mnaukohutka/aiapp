@@ -6,7 +6,16 @@ import SwiftData
 enum HolidaySync {
     static func sync(context: ModelContext, settings: SettingsStore) {
         let enabled = settings.autoHolidays && !settings.residence.isEmpty
-        let stored = (try? context.fetch(FetchDescriptor<Holiday>())) ?? []
+        let stored: [Holiday]
+        do {
+            stored = try context.fetch(FetchDescriptor<Holiday>())
+        } catch {
+            StoreHealth.shared.report(
+                title: "Prázdniny se neaktualizovaly",
+                message: error.localizedDescription
+            )
+            return
+        }
         let generated = stored.filter(\.isGenerated)
 
         guard enabled else {
@@ -14,7 +23,15 @@ enum HolidaySync {
                 context.delete(holiday)
             }
             if !generated.isEmpty {
-                try? context.save()
+                do {
+                    try context.save()
+                } catch {
+                    context.rollback()
+                    StoreHealth.shared.report(
+                        title: "Prázdniny se neaktualizovaly",
+                        message: error.localizedDescription
+                    )
+                }
             }
             return
         }
@@ -27,13 +44,12 @@ enum HolidaySync {
             }
         }
 
-        var kept = Set<String>()
+        var kept = Set(stored.map { key(name: $0.name, start: $0.startDate) })
         for holiday in generated {
             let identifier = key(name: holiday.name, start: holiday.startDate)
             if desired[identifier] == nil {
                 context.delete(holiday)
-            } else {
-                kept.insert(identifier)
+                kept.remove(identifier)
             }
         }
 
@@ -48,7 +64,15 @@ enum HolidaySync {
             context.insert(holiday)
         }
 
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            StoreHealth.shared.report(
+                title: "Prázdniny se neaktualizovaly",
+                message: error.localizedDescription
+            )
+        }
     }
 
     private static func key(name: String, start: Date) -> String {

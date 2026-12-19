@@ -267,21 +267,29 @@ struct LessonDetailView: View {
     private func cancelSubstitution() {
         guard let substitution = matchingSubstitution else { return }
         context.delete(substitution)
-        try? context.save()
+        guard FormSave.saveReporting(context) else { return }
         Haptics.success()
         dismiss()
     }
 
     private func delete(_ event: EventItem) {
         context.delete(event)
-        try? context.save()
+        guard FormSave.saveReporting(context) else { return }
         Haptics.impact(.medium)
         dismiss()
     }
 
     private var holidayName: String? {
-        let holidays = (try? context.fetch(FetchDescriptor<Holiday>())) ?? []
-        return HolidayCalendar.range(on: date, in: holidays.map(\.range))?.name
+        do {
+            let holidays = try context.fetch(FetchDescriptor<Holiday>())
+            return HolidayCalendar.range(on: date, in: holidays.map(\.range))?.name
+        } catch {
+            StoreHealth.shared.report(
+                title: "Prázdniny se nepodařilo načíst",
+                message: error.localizedDescription
+            )
+            return nil
+        }
     }
 
     private func chip(_ text: String, icon: String) -> some View {
@@ -380,7 +388,7 @@ struct LessonDetailView: View {
                             let willBeDone = !task.isDone
                             withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {
                                 task.isDone.toggle()
-                                try? context.save()
+                                FormSave.saveReporting(context)
                             }
                             if willBeDone {
                                 Haptics.success()
