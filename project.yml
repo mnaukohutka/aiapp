@@ -60,7 +60,6 @@ targets:
             CFBundleURLSchemes:
               - osa
         NSHumanReadableCopyright: "Osa"
-        NSFamilyControlsUsageDescription: "Osa používá Screen Time, aby během učení nebo soustředění zablokovala aplikace, které si vybereš."
     entitlements:
       path: Resources/iOS/Osa.entitlements
       properties:
