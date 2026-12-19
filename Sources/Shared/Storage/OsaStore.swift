@@ -61,7 +61,12 @@ enum OsaStore {
     }
 
     private static func storeURL() throws -> URL {
-        let base = AppGroup.containerURL ?? try applicationSupportURL()
+        let base: URL
+        if let shared = AppGroup.containerURL {
+            base = shared
+        } else {
+            base = try applicationSupportURL()
+        }
         return base.appending(path: "Osa.store")
     }
 
