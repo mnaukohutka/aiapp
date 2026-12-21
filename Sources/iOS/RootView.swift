@@ -46,6 +46,13 @@ struct RootView: View {
     private var isCompact: Bool { sizeClass != .regular }
     private var usesSidebar: Bool { sizeClass == .regular && verticalSizeClass == .regular }
 
+    private var sidebarSelection: Binding<AppTab?> {
+        Binding(
+            get: { selection },
+            set: { if let tab = $0 { selection = tab } }
+        )
+    }
+
     var body: some View {
         Group {
             if usesSidebar {
@@ -138,7 +145,7 @@ struct RootView: View {
 
     private var splitRoot: some View {
         NavigationSplitView {
-            List(selection: $selection) {
+            List(selection: sidebarSelection) {
                 Section("Osa") {
                     ForEach(AppTab.allCases) { tab in
                         Label(tab.title, systemImage: tab.iconName)
