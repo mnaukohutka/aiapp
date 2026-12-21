@@ -1,23 +1,19 @@
-# Osa 0.7.1.2 — nativní navigace a widgety
+# Osa 0.7.1.3 — návrat postranního panelu a menu
 
-Opravná verze navazuje na 0.7.1.1. Marketingová verze zůstává `0.7.1`,
-build je `31`; veřejné označení vydání je `0.7.1.2`.
+Opravná verze vrací navigaci z 0.7.1.2 zpět na podobu 0.7.1.1.
+Marketingová verze zůstává `0.7.1`, build je `32`; veřejné označení vydání
+je `0.7.1.3`.
 
 ## Změny
-- iPad používá nativní `NavigationSplitView` s postranním panelem Přehled, Plán a
-  Nastavení. Zmizela ručně vyráběná pravá lišta i dvě větve rozvržení.
-- Detail hodiny, písemky a úkolu se otevírá v `NavigationStack`; formuláře
-  se otevírají jako listy s výškami medium a large.
-- Řádky v Plánu mají chevron a celá plocha kromě zaškrtávacího tlačítka
-  vede na detail.
-- Onboarding nabízí hledatelný výběr okresu místo dlouhého menu.
-- Prázdný den má jedno výrazné tlačítko Přidat s volbou písemky, úkolu
-  nebo události.
-- Widget Dnešní rozvrh zobrazuje i vlastní události, které nejsou v rozvrhu,
-  a používá systémovou typografii místo pevných velikostí písma.
-- Widget Písemky a úkoly používá stejnou typografii a mono číslice u časů.
-- Confetti se spustí až po splnění posledního otevřeného úkolu.
+- Hlavní menu je znovu `TabView` se záložkami Přehled, Plán a Nastavení.
+- Na iPadu se vrací pravá postranní lišta s detailem hodiny, písemky nebo
+  úkolu. Výběr v ose a v seznamu znovu otevírá detail v liště.
+- Detail se už neotevírá přes `NavigationStack`; vrací se původní sheet
+  v Přehledu a inline detail v Plánu.
+- Zůstávají widgety s událostmi, hledatelný okres v onboardingu, formuláře
+  s výškami medium/large a jedno tlačítko Přidat v prázdném dni.
+- Confetti se stále spouští až po splnění posledního otevřeného úkolu.
 
 ## Ověření
-- Logické testy prošly.
+- Logické testy projdou.
 - CI archivuje `Osa` i `OsaFocus`, ověřuje Watch a widgety a vytváří IPA.

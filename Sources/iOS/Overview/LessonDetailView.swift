@@ -17,7 +17,6 @@ struct LessonDetailView: View {
     let date: Date
     var colors: [String: PaletteColor] = [:]
     var isInline: Bool = false
-    var isPushed: Bool = false
     var onClose: (() -> Void)? = nil
 
     @State private var sheet: DetailSheet?
@@ -80,10 +79,6 @@ struct LessonDetailView: View {
                 } else {
                     detailContent
                 }
-            } else if isPushed {
-                detailContent
-                    .navigationTitle(item.title)
-                    .navigationBarTitleDisplayMode(.inline)
             } else {
                 NavigationStack {
                     detailContent

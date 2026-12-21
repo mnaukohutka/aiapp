@@ -6,6 +6,8 @@ struct OverviewView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(SelectionContext.self) private var selectionContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \BellTime.period) private var bells: [BellTime]
     @Query private var subjects: [Subject]
@@ -20,6 +22,7 @@ struct OverviewView: View {
     @State private var lastKnownToday = DayMath.startOfDay(.now)
     @State private var suppressNextDateCollapse = false
     @State private var detailItem: DayItem?
+    @State private var selectedItemID: String?
     @AppStorage("osa.greeting.lastShownDay") private var lastGreetingDay = ""
     @State private var greetingExpanded: Bool
     @State private var greetingTask: Task<Void, Never>?
@@ -32,30 +35,53 @@ struct OverviewView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            GeometryReader { proxy in
+                let wide = horizontalSizeClass == .regular
+                    && verticalSizeClass == .regular
+                    && proxy.size.width >= 900
+                    && proxy.size.width > proxy.size.height
                 VStack(spacing: 0) {
                     header
-                    timelineColumn(maxWidth: 860)
-                    upcomingCard
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 28)
+                    if wide {
+                        HStack(alignment: .top, spacing: 0) {
+                            ScrollView {
+                                timelineColumn(maxWidth: 640, wide: true)
+                            }
+                            .scrollIndicators(.hidden)
+                            .simultaneousGesture(dismissGreetingGesture)
+
+                            Divider()
+                                .opacity(0.4)
+
+                            Group {
+                                if selectedDayItem == nil {
+                                    ScrollView {
+                                        sidebar
+                                    }
+                                    .scrollIndicators(.hidden)
+                                } else {
+                                    sidebar
+                                }
+                            }
+                            .frame(width: min(420, proxy.size.width * 0.38))
+                        }
+                        .frame(maxWidth: 1100, maxHeight: .infinity)
+                    } else {
+                        ScrollView {
+                            timelineColumn(maxWidth: 860, wide: false)
+                        }
+                        .scrollIndicators(.hidden)
+                        .simultaneousGesture(dismissGreetingGesture)
+                    }
                 }
-                .frame(maxWidth: 860)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(AmbientBackground())
                 .simultaneousGesture(TapGesture().onEnded { collapseGreeting() })
+                .toolbar(.hidden, for: .navigationBar)
             }
-            .scrollIndicators(.hidden)
-            .navigationTitle("Přehled")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(item: $detailItem) { item in
-                LessonDetailView(
-                    item: item,
-                    date: selectedDate,
-                    colors: subjectColors,
-                    isPushed: true
-                )
-            }
+        }
+        .sheet(item: $detailItem) { item in
+            LessonDetailView(item: item, date: selectedDate, colors: subjectColors)
         }
         .onAppear {
             refreshTodayIfNeeded()
@@ -67,6 +93,7 @@ struct OverviewView: View {
             selectionContext.clear()
         }
         .onChange(of: selectedDate) { _, _ in
+            selectedItemID = nil
             detailItem = nil
             selectionContext.clear()
             if suppressNextDateCollapse {
@@ -87,6 +114,11 @@ struct OverviewView: View {
                 refreshTodayIfNeeded()
             }
         }
+    }
+
+    private var dismissGreetingGesture: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { _ in collapseGreeting() }
     }
 
     private var todayKey: String {
@@ -131,14 +163,14 @@ struct OverviewView: View {
         }
     }
 
-    private func timelineColumn(maxWidth: CGFloat) -> some View {
+    private func timelineColumn(maxWidth: CGFloat, wide: Bool) -> some View {
         VStack(spacing: 0) {
             summaryRow
             TimelineView(.animation(
                 minimumInterval: 60,
                 paused: !DayMath.isSameDay(selectedDate, .now)
             )) { context in
-                timeline(now: context.date)
+                timeline(now: context.date, wide: wide)
             }
         }
         .frame(maxWidth: maxWidth)
@@ -256,7 +288,7 @@ struct OverviewView: View {
     }
 
     @ViewBuilder
-    private func timeline(now: Date) -> some View {
+    private func timeline(now: Date, wide: Bool) -> some View {
         let items = dayItems
         if items.isEmpty {
             EmptyDayView(date: selectedDate, holiday: selectedHoliday)
@@ -268,9 +300,21 @@ struct OverviewView: View {
                     items: items,
                     fill: fillState(now: now),
                     colors: subjectColors,
+                    selectedID: wide ? selectedItemID : nil,
                     onSelect: { item in
-                        selectionContext.select(item, date: selectedDate)
-                        detailItem = item
+                        if wide {
+                            let isSame = selectedItemID == item.id
+                            withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
+                                selectedItemID = isSame ? nil : item.id
+                            }
+                            if isSame {
+                                selectionContext.clear()
+                            } else {
+                                selectionContext.select(item, date: selectedDate)
+                            }
+                        } else {
+                            detailItem = item
+                        }
                     }
                 )
                 freedomFooter(now: now)
@@ -284,6 +328,53 @@ struct OverviewView: View {
 
     private var subjectColors: [String: PaletteColor] {
         Palette.contrastingColors(for: subjects.map(\.name))
+    }
+
+    private var selectedDayItem: DayItem? {
+        guard let selectedItemID else { return nil }
+        return dayItems.first { $0.id == selectedItemID }
+    }
+
+    @ViewBuilder
+    private var sidebar: some View {
+        if let item = selectedDayItem {
+            LessonDetailView(
+                item: item,
+                date: selectedDate,
+                colors: subjectColors,
+                isInline: true,
+                onClose: {
+                    selectedItemID = nil
+                    selectionContext.clear()
+                }
+            )
+            .id(item.id)
+            .frame(maxWidth: 420)
+            .frame(maxWidth: .infinity)
+        } else {
+            VStack(alignment: .leading, spacing: 18) {
+                selectionHint
+                upcomingCard
+            }
+            .frame(maxWidth: 420)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 20)
+            .padding(.top, 10)
+            .padding(.bottom, 28)
+        }
+    }
+
+    private var selectionHint: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Vybraná hodina", systemImage: "hand.tap")
+                .font(.headline)
+            Text("Klepni na hodinu v ose a tady se ukáže její detail.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .osaCard()
     }
 
     private var upcomingCard: some View {
