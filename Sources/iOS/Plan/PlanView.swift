@@ -21,6 +21,8 @@ struct PlanView: View {
     @Environment(\.modelContext) private var context
     @Environment(SettingsStore.self) private var settings
     @Environment(StoreHealth.self) private var storeHealth
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Query(sort: \Exam.date) private var exams: [Exam]
     @Query(sort: \Homework.dueDate) private var homework: [Homework]
 
@@ -52,6 +54,7 @@ struct PlanView: View {
     }
 
     @State private var sheet: PlanSheet?
+    @State private var selectedPlan: PlanSelection?
     @State private var errorMessage: String?
     @State private var showsError = false
 
@@ -97,76 +100,34 @@ struct PlanView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Picker("Filtr", selection: $filter) {
-                        ForEach(PlanFilter.allCases) { option in
-                            Text(option.title).tag(option)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 6, trailing: 0))
-                    .listRowBackground(Color.clear)
-                }
+        GeometryReader { proxy in
+            let wide = horizontalSizeClass == .regular
+                && verticalSizeClass == .regular
+                && proxy.size.width >= 900
+                && proxy.size.width > proxy.size.height
 
-                if filter != .homework, !upcomingExams.isEmpty {
-                    Section("Písemky") {
-                        ForEach(upcomingExams) { exam in
-                            examRow(exam)
-                        }
-                    }
-                }
+            NavigationStack {
+                if wide {
+                    HStack(alignment: .top, spacing: 0) {
+                        planList(wide: true)
 
-                if filter != .exams, !openHomework.isEmpty {
-                    Section("Domácí úkoly") {
-                        ForEach(openHomework) { task in
-                            homeworkRow(task)
-                        }
-                    }
-                }
+                        Divider()
+                            .opacity(0.4)
 
-                if filter != .exams, !doneHomework.isEmpty {
-                    Section("Splněno") {
-                        ForEach(doneHomework) { task in
-                            homeworkRow(task)
+                        Group {
+                            if selectedPlan == nil {
+                                ScrollView {
+                                    planSidebar
+                                }
+                                .scrollIndicators(.hidden)
+                            } else {
+                                planSidebar
+                            }
                         }
+                        .frame(width: min(420, proxy.size.width * 0.38))
                     }
-                }
-            }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Color.osaBackground)
-            .animation(.snappy(duration: 0.25), value: filter)
-            .animation(.snappy(duration: 0.25), value: openHomework.count)
-            .animation(.snappy(duration: 0.25), value: doneHomework.count)
-            .navigationTitle("Plán")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button {
-                            sheet = .addExam
-                        } label: {
-                            Label("Písemka", systemImage: "exclamationmark.circle")
-                        }
-                        Button {
-                            sheet = .addHomework
-                        } label: {
-                            Label("Domácí úkol", systemImage: "clock")
-                        }
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel("Přidat")
-                }
-            }
-            .overlay {
-                if isEmpty {
-                    ContentUnavailableView(
-                        "Nic naplánováno",
-                        systemImage: "checkmark.seal",
-                        description: Text("Přidej písemku nebo úkol tlačítkem +.")
-                    )
+                } else {
+                    planList(wide: false)
                 }
             }
             .sheet(item: $sheet) { destination in
@@ -201,6 +162,102 @@ struct PlanView: View {
         }
     }
 
+    @ViewBuilder
+    private func planList(wide: Bool) -> some View {
+        List {
+            Section {
+                Picker("Filtr", selection: $filter) {
+                    ForEach(PlanFilter.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 6, trailing: 0))
+                .listRowBackground(Color.clear)
+            }
+
+            if filter != .homework, !upcomingExams.isEmpty {
+                Section("Písemky") {
+                    ForEach(upcomingExams) { exam in
+                        examRow(exam, wide: wide)
+                    }
+                }
+            }
+
+            if filter != .exams, !openHomework.isEmpty {
+                Section("Domácí úkoly") {
+                    ForEach(openHomework) { task in
+                        homeworkRow(task, wide: wide)
+                    }
+                }
+            }
+
+            if filter != .exams, !doneHomework.isEmpty {
+                Section("Splněno") {
+                    ForEach(doneHomework) { task in
+                        homeworkRow(task, wide: wide)
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.osaBackground)
+        .animation(.snappy(duration: 0.25), value: filter)
+        .animation(.snappy(duration: 0.25), value: openHomework.count)
+        .animation(.snappy(duration: 0.25), value: doneHomework.count)
+        .navigationTitle("Plán")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button {
+                        sheet = .addExam
+                    } label: {
+                        Label("Písemka", systemImage: "exclamationmark.circle")
+                    }
+                    Button {
+                        sheet = .addHomework
+                    } label: {
+                        Label("Domácí úkol", systemImage: "clock")
+                    }
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("Přidat")
+            }
+        }
+        .overlay {
+            if isEmpty {
+                ContentUnavailableView(
+                    "Nic naplánováno",
+                    systemImage: "checkmark.seal",
+                    description: Text("Přidej písemku nebo úkol tlačítkem +.")
+                )
+            }
+        }
+        .onChange(of: filter) { _, _ in
+            selectedPlan = nil
+        }
+    }
+
+    @ViewBuilder
+    private var planSidebar: some View {
+        if let selectedPlan {
+            PlanDetailView(
+                selection: selectedPlan,
+                onClose: { self.selectedPlan = nil }
+            )
+            .id(selectedPlan.id)
+        } else {
+            ContentUnavailableView(
+                "Vyber písemku nebo úkol",
+                systemImage: "sidebar.right",
+                description: Text("Klepni na položku v seznamu a tady se ukáže celý detail.")
+            )
+            .padding(.top, 60)
+        }
+    }
+
     @discardableResult
     private func save(_ action: () -> Void) -> Bool {
         action()
@@ -219,9 +276,13 @@ struct PlanView: View {
         }
     }
 
-    private func examRow(_ exam: Exam) -> some View {
+    private func examRow(_ exam: Exam, wide: Bool) -> some View {
         Button {
-            sheet = .editExam(exam)
+            if wide {
+                selectedPlan = .exam(exam)
+            } else {
+                sheet = .editExam(exam)
+            }
         } label: {
             HStack(spacing: 12) {
                 SubjectBadge(
@@ -272,13 +333,14 @@ struct PlanView: View {
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 save { context.delete(exam) }
+                selectedPlan = nil
             } label: {
                 Label("Smazat", systemImage: "trash")
             }
         }
     }
 
-    private func homeworkRow(_ task: Homework) -> some View {
+    private func homeworkRow(_ task: Homework, wide: Bool) -> some View {
         let overdue = !task.isDone && DayMath.startOfDay(task.dueDate) < DayMath.startOfDay(.now)
         return HStack(spacing: 12) {
             Button {
@@ -327,7 +389,13 @@ struct PlanView: View {
             }
         }
         .contentShape(.rect)
-        .onTapGesture { sheet = .editHomework(task) }
+        .onTapGesture {
+            if wide {
+                selectedPlan = .homework(task)
+            } else {
+                sheet = .editHomework(task)
+            }
+        }
         #if FOCUS_MODE
         .swipeActions(edge: .leading) {
             Button {
@@ -350,6 +418,7 @@ struct PlanView: View {
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 save { context.delete(task) }
+                selectedPlan = nil
             } label: {
                 Label("Smazat", systemImage: "trash")
             }

@@ -12,6 +12,7 @@ struct HomeworkForm: View {
     var prefillSubject: String = ""
     var prefillDate: Date?
     var prefillPeriod: Int?
+    var onClose: (() -> Void)? = nil
 
     @State private var subjectName = ""
     @State private var subjectShort = ""
@@ -33,7 +34,8 @@ struct HomeworkForm: View {
             title: homework == nil ? "Domácí úkol" : "Upravit úkol",
             saveTitle: "Uložit",
             canSave: canSave,
-            onSave: save
+            onSave: save,
+            onClose: onClose
         ) {
             Section {
                 SubjectField(

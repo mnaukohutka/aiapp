@@ -24,6 +24,7 @@ struct SubstitutionForm: View {
     var prefillDate: Date? = nil
     var prefillPeriod: Int? = nil
     var prefillSubject: String? = nil
+    var onClose: (() -> Void)? = nil
 
     private var canSave: Bool {
         guard period != nil else { return false }
@@ -43,7 +44,8 @@ struct SubstitutionForm: View {
             title: "Suplování",
             saveTitle: "Uložit",
             canSave: canSave,
-            onSave: save
+            onSave: save,
+            onClose: onClose
         ) {
             Section {
                 DatePicker("Datum", selection: $date, displayedComponents: .date)

@@ -3,6 +3,7 @@ import SwiftData
 
 struct OverviewView: View {
     @Environment(SettingsStore.self) private var settings
+    @Environment(SelectionContext.self) private var selectionContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -48,10 +49,16 @@ struct OverviewView: View {
                             Divider()
                                 .opacity(0.4)
 
-                            ScrollView {
-                                sidebar
+                            Group {
+                                if selectedDayItem == nil {
+                                    ScrollView {
+                                        sidebar
+                                    }
+                                    .scrollIndicators(.hidden)
+                                } else {
+                                    sidebar
+                                }
                             }
-                            .scrollIndicators(.hidden)
                             .frame(width: min(420, proxy.size.width * 0.38))
                         }
                         .frame(maxWidth: 1100, maxHeight: .infinity)
@@ -76,10 +83,12 @@ struct OverviewView: View {
         .onDisappear {
             greetingTask?.cancel()
             if greetingExpanded { lastGreetingDay = todayKey }
+            selectionContext.clear()
         }
         .onChange(of: selectedDate) { _, _ in
             selectedItemID = nil
             detailItem = nil
+            selectionContext.clear()
             collapseGreeting()
         }
     }
@@ -236,8 +245,14 @@ struct OverviewView: View {
                     selectedID: wide ? selectedItemID : nil,
                     onSelect: { item in
                         if wide {
+                            let isSame = selectedItemID == item.id
                             withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) {
-                                selectedItemID = selectedItemID == item.id ? nil : item.id
+                                selectedItemID = isSame ? nil : item.id
+                            }
+                            if isSame {
+                                selectionContext.clear()
+                            } else {
+                                selectionContext.select(item, date: selectedDate)
                             }
                         } else {
                             detailItem = item
@@ -257,10 +272,6 @@ struct OverviewView: View {
         Palette.contrastingColors(for: subjects.map(\.name))
     }
 
-    private func tint(for name: String) -> Color {
-        Color(palette: subjectColors[Palette.normalized(name)] ?? Palette.color(for: name))
-    }
-
     private var selectedDayItem: DayItem? {
         guard let selectedItemID else { return nil }
         return dayItems.first { $0.id == selectedItemID }
@@ -268,19 +279,31 @@ struct OverviewView: View {
 
     @ViewBuilder
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if let item = selectedDayItem {
-                selectedLessonCard(item)
-            } else {
+        if let item = selectedDayItem {
+            LessonDetailView(
+                item: item,
+                date: selectedDate,
+                colors: subjectColors,
+                isInline: true,
+                onClose: {
+                    selectedItemID = nil
+                    selectionContext.clear()
+                }
+            )
+            .id(item.id)
+            .frame(maxWidth: 420)
+            .frame(maxWidth: .infinity)
+        } else {
+            VStack(alignment: .leading, spacing: 18) {
                 selectionHint
+                upcomingCard
             }
-            upcomingCard
+            .frame(maxWidth: 420)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 20)
+            .padding(.top, 10)
+            .padding(.bottom, 28)
         }
-        .frame(maxWidth: 420)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
-        .padding(.top, 10)
-        .padding(.bottom, 28)
     }
 
     private var selectionHint: some View {
@@ -294,82 +317,6 @@ struct OverviewView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .osaCard()
-    }
-
-    private func selectedLessonCard(_ item: DayItem) -> some View {
-        let color = tint(for: item.colorName)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: item.iconName)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(color)
-                    .frame(width: 44, height: 44)
-                    .background(color.opacity(0.15), in: .circle)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(item.title)
-                        .font(.headline)
-                        .lineLimit(2)
-                    Text("\(DayMath.timeString(item.startMinute))–\(DayMath.timeString(item.endMinute))")
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    if !item.subtitle.isEmpty {
-                        Text(item.subtitle)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer(minLength: 0)
-
-                Button {
-                    detailItem = item
-                } label: {
-                    Image(systemName: "arrow.up.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 30, height: 30)
-                        .background(Color.osaFill, in: .circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Otevřít detail")
-            }
-
-            HStack(spacing: 6) {
-                if let period = item.period {
-                    let lastPeriod = period + max(1, item.lessonCount) - 1
-                    chip(
-                        lastPeriod > period ? "\(period).–\(lastPeriod). hodina" : "\(period). hodina",
-                        icon: "clock"
-                    )
-                }
-                if item.hasExam {
-                    chip("Písemka", icon: "exclamationmark.circle.fill", tint: .osaExam)
-                }
-                if item.hasHomework {
-                    chip("Úkol", icon: "clock.fill", tint: .osaHomework)
-                }
-                if item.isSubstitution {
-                    chip("Suplování", icon: "person.fill")
-                }
-                if item.isCancelled {
-                    chip("Odpadá", icon: "xmark.circle")
-                }
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .osaCard()
-    }
-
-    private func chip(_ text: String, icon: String, tint: Color = .secondary) -> some View {
-        Label(text, systemImage: icon)
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(tint)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color.osaFill, in: .capsule)
     }
 
     private var upcomingCard: some View {

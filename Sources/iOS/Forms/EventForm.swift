@@ -21,6 +21,7 @@ struct EventForm: View {
 
     var event: EventItem? = nil
     var prefillDate: Date?
+    var onClose: (() -> Void)? = nil
 
     private var suggestions: [EventItem] {
         let query = Palette.normalized(title)
@@ -58,7 +59,8 @@ struct EventForm: View {
             title: event == nil ? "Událost" : "Upravit událost",
             saveTitle: "Uložit",
             canSave: canSave,
-            onSave: save
+            onSave: save,
+            onClose: onClose
         ) {
             Section {
                 TextField("Název", text: $title)

@@ -120,6 +120,7 @@ struct FormSheet<Content: View>: View {
     let saveTitle: String
     let canSave: Bool
     let onSave: () throws -> Void
+    let onClose: (() -> Void)?
     let content: Content
 
     @Environment(\.dismiss) private var dismiss
@@ -133,12 +134,14 @@ struct FormSheet<Content: View>: View {
         saveTitle: String,
         canSave: Bool,
         onSave: @escaping () throws -> Void,
+        onClose: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.saveTitle = saveTitle
         self.canSave = canSave
         self.onSave = onSave
+        self.onClose = onClose
         self.content = content()
     }
 
@@ -151,7 +154,7 @@ struct FormSheet<Content: View>: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Zrušit") { dismiss() }
+                    Button("Zrušit") { close() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(saveTitle, action: save)
@@ -166,11 +169,19 @@ struct FormSheet<Content: View>: View {
         }
     }
 
+    private func close() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
+        }
+    }
+
     private func save() {
         do {
             try onSave()
             Haptics.success()
-            dismiss()
+            close()
         } catch {
             context.rollback()
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription

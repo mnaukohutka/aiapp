@@ -43,6 +43,7 @@ struct RootView: View {
     @State private var isMenuOpen = false
     @State private var menuRevealed = false
     @State private var activeAction: QuickActionKind?
+    @State private var selectionContext = SelectionContext()
 
     private var isCompact: Bool { sizeClass != .regular }
 
@@ -56,6 +57,7 @@ struct RootView: View {
 
     var body: some View {
         tabs
+            .environment(selectionContext)
             .overlay(alignment: .bottomTrailing) {
                 if !usesSearchTab {
                     plusButton
@@ -70,9 +72,15 @@ struct RootView: View {
             }
             .sheet(item: $activeAction) { action in
                 QuickActionSheet(kind: action)
+                    .environment(selectionContext)
             }
             .overlay {
                 ConfettiOverlay(burstID: ConfettiCenter.shared.burstID)
+            }
+            .onChange(of: selection) { _, current in
+                if current != .overview {
+                    selectionContext.clear()
+                }
             }
             .onOpenURL { url in
                 guard url.scheme == "osa" else { return }
@@ -275,18 +283,32 @@ struct RootView: View {
 }
 
 struct QuickActionSheet: View {
+    @Environment(SelectionContext.self) private var selection
+
     let kind: QuickActionKind
 
     var body: some View {
         switch kind {
         case .substitution:
-            SubstitutionForm()
+            SubstitutionForm(
+                prefillDate: selection.prefillDate,
+                prefillPeriod: selection.prefillPeriod,
+                prefillSubject: selection.prefillSubject
+            )
         case .homework:
-            HomeworkForm()
+            HomeworkForm(
+                prefillSubject: selection.prefillSubject ?? "",
+                prefillDate: selection.prefillDate,
+                prefillPeriod: selection.prefillPeriod
+            )
         case .exam:
-            ExamForm()
+            ExamForm(
+                prefillSubject: selection.prefillSubject ?? "",
+                prefillDate: selection.prefillDate,
+                prefillPeriod: selection.prefillPeriod
+            )
         case .event:
-            EventForm()
+            EventForm(prefillDate: selection.prefillDate)
         }
     }
 }

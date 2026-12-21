@@ -15,8 +15,11 @@ struct LessonDetailView: View {
     let item: DayItem
     let date: Date
     var colors: [String: PaletteColor] = [:]
+    var isInline: Bool = false
+    var onClose: (() -> Void)? = nil
 
     @State private var sheet: DetailSheet?
+    @State private var inlineSheet: DetailSheet?
 
     private enum DetailSheet: Identifiable {
         case newExam
@@ -68,83 +71,168 @@ struct LessonDetailView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    header
-                    if item.kind == .lesson, item.period != nil, !item.isConflict {
-                        substitutionButton
-                    }
-                    if item.kind == .event {
-                        eventSection
-                    } else {
-                        examSection
-                        homeworkSection
-                        if item.isSubstitution {
-                            substitutionSection
-                        }
-                    }
+        Group {
+            if isInline {
+                if let inlineSheet {
+                    inlineForm(inlineSheet)
+                } else {
+                    detailContent
                 }
-                .padding(20)
-                .frame(maxWidth: 620)
-                .frame(maxWidth: .infinity)
-            }
-            .background(Color.osaBackground)
-            .navigationTitle(item.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Hotovo") { dismiss() }
+            } else {
+                NavigationStack {
+                    detailContent
+                        .navigationTitle(item.title)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Hotovo") { close() }
+                            }
+                        }
                 }
             }
         }
-        .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .newExam:
-                ExamForm(
-                    prefillSubject: item.colorName,
-                    prefillDate: date,
-                    prefillPeriod: item.period
-                )
-            case .newHomework:
-                HomeworkForm(
-                    prefillSubject: item.colorName,
-                    prefillDate: date,
-                    prefillPeriod: item.period
-                )
-            case .editExam(let exam):
-                ExamForm(exam: exam)
-            case .editEvent(let event):
-                EventForm(event: event)
-            case .focusUnavailable:
-                FocusUnavailableSheet()
-            #if FOCUS_MODE
-            case .focusExam(let exam):
-                FocusSessionSheet(
-                    kind: .study,
-                    title: exam.topic.isEmpty ? exam.subjectName : exam.topic,
-                    settings: settings
-                )
-            case .focusHomework(let task):
-                FocusSessionSheet(
-                    kind: .focus,
-                    title: task.note.isEmpty ? task.subjectName : task.note,
-                    settings: settings
-                )
-            #endif
-            case .substitution:
-                SubstitutionForm(
-                    prefillDate: date,
-                    prefillPeriod: item.period,
-                    prefillSubject: item.colorName
-                )
+        .sheet(item: $sheet) { destination in
+            sheetView(destination)
+        }
+    }
+
+    private var detailContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                header
+                if item.kind == .lesson, item.period != nil, !item.isConflict {
+                    substitutionButton
+                }
+                if item.kind == .event {
+                    eventSection
+                } else {
+                    examSection
+                    homeworkSection
+                    if item.isSubstitution {
+                        substitutionSection
+                    }
+                }
             }
+            .padding(20)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color.osaBackground)
+    }
+
+    @ViewBuilder
+    private func sheetView(_ destination: DetailSheet) -> some View {
+        switch destination {
+        case .newExam:
+            ExamForm(
+                prefillSubject: item.colorName,
+                prefillDate: date,
+                prefillPeriod: item.period
+            )
+        case .newHomework:
+            HomeworkForm(
+                prefillSubject: item.colorName,
+                prefillDate: date,
+                prefillPeriod: item.period
+            )
+        case .editExam(let exam):
+            ExamForm(exam: exam)
+        case .editEvent(let event):
+            EventForm(event: event)
+        case .focusUnavailable:
+            FocusUnavailableSheet()
+        #if FOCUS_MODE
+        case .focusExam(let exam):
+            FocusSessionSheet(
+                kind: .study,
+                title: exam.topic.isEmpty ? exam.subjectName : exam.topic,
+                settings: settings
+            )
+        case .focusHomework(let task):
+            FocusSessionSheet(
+                kind: .focus,
+                title: task.note.isEmpty ? task.subjectName : task.note,
+                settings: settings
+            )
+        #endif
+        case .substitution:
+            SubstitutionForm(
+                prefillDate: date,
+                prefillPeriod: item.period,
+                prefillSubject: item.colorName
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func inlineForm(_ destination: DetailSheet) -> some View {
+        switch destination {
+        case .newExam:
+            ExamForm(
+                prefillSubject: item.colorName,
+                prefillDate: date,
+                prefillPeriod: item.period,
+                onClose: closeInline
+            )
+        case .newHomework:
+            HomeworkForm(
+                prefillSubject: item.colorName,
+                prefillDate: date,
+                prefillPeriod: item.period,
+                onClose: closeInline
+            )
+        case .editExam(let exam):
+            ExamForm(exam: exam, onClose: closeInline)
+        case .editEvent(let event):
+            EventForm(event: event, onClose: closeInline)
+        case .substitution:
+            SubstitutionForm(
+                prefillDate: date,
+                prefillPeriod: item.period,
+                prefillSubject: item.colorName,
+                onClose: closeInline
+            )
+        case .focusUnavailable:
+            EmptyView()
+        #if FOCUS_MODE
+        case .focusExam, .focusHomework:
+            EmptyView()
+        #endif
+        }
+    }
+
+    private func present(_ destination: DetailSheet) {
+        guard isInline else {
+            sheet = destination
+            return
+        }
+        switch destination {
+        case .focusUnavailable:
+            sheet = destination
+        #if FOCUS_MODE
+        case .focusExam, .focusHomework:
+            sheet = destination
+        #endif
+        default:
+            inlineSheet = destination
+        }
+    }
+
+    private func closeInline() {
+        inlineSheet = nil
+    }
+
+    private func close() {
+        if let onClose {
+            onClose()
+        } else {
+            dismiss()
         }
     }
 
     private var substitutionButton: some View {
         Button {
-            sheet = .substitution
+            present(.substitution)
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "person.fill")
@@ -182,6 +270,17 @@ struct LessonDetailView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
+                if isInline, let onClose {
+                    Button(action: onClose) {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 30, height: 30)
+                            .background(Color.osaFill, in: .circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Zavřít detail")
+                }
             }
 
             if !item.subtitle.isEmpty {
@@ -241,7 +340,7 @@ struct LessonDetailView: View {
                 }
                 HStack(spacing: 10) {
                     Button {
-                        sheet = .editEvent(event)
+                        present(.editEvent(event))
                     } label: {
                         Label("Upravit", systemImage: "pencil")
                             .font(.subheadline.weight(.medium))
@@ -292,14 +391,14 @@ struct LessonDetailView: View {
         context.delete(substitution)
         guard FormSave.saveReporting(context) else { return }
         Haptics.success()
-        dismiss()
+        close()
     }
 
     private func delete(_ event: EventItem) {
         context.delete(event)
         guard FormSave.saveReporting(context) else { return }
         Haptics.impact(.medium)
-        dismiss()
+        close()
     }
 
     private var holidayName: String? {
@@ -330,7 +429,7 @@ struct LessonDetailView: View {
                     .font(.headline)
                 Spacer()
                 Button {
-                    sheet = .newExam
+                    present(.newExam)
                 } label: {
                     Label("Přidat", systemImage: "plus")
                         .font(.subheadline.weight(.medium))
@@ -345,7 +444,7 @@ struct LessonDetailView: View {
                 ForEach(dayExams) { exam in
                     HStack(spacing: 8) {
                         Button {
-                            sheet = .editExam(exam)
+                            present(.editExam(exam))
                         } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: "exclamationmark.circle.fill")
@@ -369,7 +468,7 @@ struct LessonDetailView: View {
 
                         #if FOCUS_MODE
                         Button {
-                            sheet = .focusExam(exam)
+                            present(.focusExam(exam))
                         } label: {
                             Image(systemName: "brain.head.profile")
                                 .font(.title3)
@@ -380,7 +479,7 @@ struct LessonDetailView: View {
                         .accessibilityLabel("Spustit režim učení")
                         #else
                         Button {
-                            sheet = .focusUnavailable
+                            present(.focusUnavailable)
                         } label: {
                             Image(systemName: "brain.head.profile")
                                 .font(.title3)
@@ -406,7 +505,7 @@ struct LessonDetailView: View {
                     .font(.headline)
                 Spacer()
                 Button {
-                    sheet = .newHomework
+                    present(.newHomework)
                 } label: {
                     Label("Přidat", systemImage: "plus")
                         .font(.subheadline.weight(.medium))
@@ -435,7 +534,7 @@ struct LessonDetailView: View {
                         Spacer(minLength: 0)
                         #if FOCUS_MODE
                         Button {
-                            sheet = .focusHomework(task)
+                            present(.focusHomework(task))
                         } label: {
                             Image(systemName: "timer")
                                 .font(.title3)
@@ -445,7 +544,7 @@ struct LessonDetailView: View {
                         .accessibilityLabel("Spustit režim soustředění")
                         #else
                         Button {
-                            sheet = .focusUnavailable
+                            present(.focusUnavailable)
                         } label: {
                             Image(systemName: "timer")
                                 .font(.title3)

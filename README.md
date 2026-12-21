@@ -15,8 +15,11 @@ plynule vybarvuje podle aktuálního času.
 - **Detail hodiny** – klepnutí na hodinu na ose otevře detail předmětu: učitel,
   místnost, pořadí hodiny a seznam písemek i úkolů k danému dni. Odsud lze
   písemku nebo úkol rovnou přidat s předvyplněným předmětem, datem i hodinou.
+  Na tabletu se celý detail otevírá v pravém sloupci a formuláře se v něm
+  otevírají také bez vyskakovacího okna.
 - **Plán** – všechny písemky a úkoly chronologicky, filtr Vše / Písemky / Úkoly,
-  odškrtávání úkolů.
+  odškrtávání úkolů. Na tabletu má Plán pravý sloupec s celým detailem
+  vybrané písemky nebo úkolu.
 - **Nastavení** – časy zvonění, předměty, vyučovací hodiny s periodicitou,
   prázdniny a volno, zkratky, akcentová barva, akce pro dlouhé podržení,
   notifikace a režim učení se Screen Time.
@@ -30,7 +33,8 @@ plynule vybarvuje podle aktuálního času.
   podporují všechny velikosti: malý, střední, velký, extra velký na iPadu a
   kruhový, obdélníkový i řádkový náhled na zamykací obrazovce.
 - **iPad** – rozhraní se přizpůsobí šířce: postranní lišta místo spodní lišty
-  záložek, časová osa zůstává v čitelné šířce, widgety mají extra velkou mřížku.
+  záložek, časová osa zůstává v čitelné šířce a Přehled i Plán mají pravý
+  sloupec s detailem. Widgety mají extra velkou mřížku.
 - **Apple Watch** – aktuální a následující hodina, dnešní program.
 - **Režim učení a soustředění** – jen v buildu `OsaFocus`. U písemky lze
   spustit učení, u úkolu soustředění. V nastavení vybereš aplikace přes Screen
@@ -69,13 +73,13 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-0.7.0.2.ipa
+make ipa       # zabalí archiv do build/Osa-0.7.1.ipa
 make focus-ipa # varianta s povoleným Screen Time (vyžaduje Family Controls)
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v0.7.0.2` obsahuje nepodepsané `Osa-0.7.0.2.ipa`. Takové IPA
+Release `v0.7.1` obsahuje nepodepsané `Osa-0.7.1.ipa`. Takové IPA
 nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.
