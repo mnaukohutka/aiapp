@@ -60,6 +60,13 @@ enum DayMath {
         shortWeekdays[min(max(weekday, 1), 7) - 1]
     }
 
+    static func monthShort(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "cs_CZ")
+        formatter.dateFormat = "LLL"
+        return formatter.string(from: date)
+    }
+
     static func weekdayLong(_ weekday: Int) -> String {
         longWeekdays[min(max(weekday, 1), 7) - 1]
     }

@@ -215,6 +215,8 @@ struct IconPickerGrid: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(IconCatalog.label(for: icon))
+                .accessibilityAddTraits(selection == icon ? .isSelected : [])
             }
 
             Button {

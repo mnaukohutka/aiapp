@@ -30,9 +30,11 @@ struct TimelineLayout {
     let gapHeights: [CGFloat]
     let nodeOffsets: [CGFloat]
     let gapMinutes: [Int]
+    let scale: CGFloat
 
-    init(slots: [TimelineSlot]) {
+    init(slots: [TimelineSlot], scale: CGFloat = 1) {
         self.slots = slots
+        self.scale = max(1, scale)
         let durations = slots.map { Double($0.duration) }
         let shortest = durations.min() ?? 1
         let longest = durations.max() ?? 1
@@ -47,7 +49,7 @@ struct TimelineLayout {
             let factor = TimelineLayout.clamp(absolute * 0.5 + relative * 0.5, 0, 1)
             let height = TimelineMetrics.minNodeHeight
                 + (TimelineMetrics.maxNodeHeight - TimelineMetrics.minNodeHeight) * CGFloat(factor)
-            heights.append((height).rounded())
+            heights.append((height * self.scale).rounded())
         }
 
         var gaps: [CGFloat] = []
@@ -60,7 +62,7 @@ struct TimelineLayout {
             let factor = CGFloat(capped) / CGFloat(TimelineMetrics.gapCapMinutes)
             let height = TimelineMetrics.minGapHeight
                 + (TimelineMetrics.maxGapHeight - TimelineMetrics.minGapHeight) * factor
-            gaps.append((height).rounded())
+            gaps.append((height * self.scale).rounded())
             minutes.append(raw)
         }
 

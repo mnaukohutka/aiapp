@@ -55,6 +55,15 @@ struct WidgetData: Codable, Equatable {
 
     var hasContent: Bool { !lessons.isEmpty || !tasks.isEmpty }
 
+    /// Porovnání obsahu bez času vygenerování. Slouží k tomu, aby se widgety
+    /// nepřekreslovaly při každém uložení, které na ně nemá vliv.
+    func hasSameContent(as other: WidgetData) -> Bool {
+        lessons == other.lessons
+            && tasks == other.tasks
+            && holidayName == other.holidayName
+            && days == other.days
+    }
+
     /// Snímek z jiného dne se nesmí vydávat za dnešní data.
     func isStale(at date: Date = .now) -> Bool {
         !DayMath.isSameDay(generatedAt, date)
@@ -167,7 +176,7 @@ struct WidgetData: Codable, Equatable {
                 useShortNames: shortNames,
                 holiday: holiday
             )
-            let lessons = items
+            let lessons = LessonMerge.merged(items)
                 .filter { $0.kind == .lesson && !$0.isConflict }
                 .map { item in
                     WidgetLesson(
@@ -185,8 +194,10 @@ struct WidgetData: Codable, Equatable {
             days.append(WidgetDay(date: date, lessons: lessons, holidayName: holiday?.name))
         }
 
+        let holidayRanges = holidays.map(\.range)
         var tasks: [WidgetTask] = []
-        for exam in exams where DayMath.startOfDay(exam.date) >= today {
+        for exam in exams where DayMath.startOfDay(exam.date) >= today
+            && HolidayCalendar.range(on: exam.date, in: holidayRanges) == nil {
             tasks.append(
                 WidgetTask(
                     id: "exam-\(exam.uuid.uuidString)",
@@ -200,7 +211,9 @@ struct WidgetData: Codable, Equatable {
                 )
             )
         }
-        for task in homework where !task.isDone {
+        for task in homework where !task.isDone
+            && DayMath.startOfDay(task.dueDate) >= today
+            && HolidayCalendar.range(on: task.dueDate, in: holidayRanges) == nil {
             tasks.append(
                 WidgetTask(
                     id: "homework-\(task.uuid.uuidString)",
@@ -238,8 +251,12 @@ enum WidgetBridge {
     static func lastSnapshotDate() -> Date? { WidgetData.snapshot()?.generatedAt }
 
     static func refresh(context: ModelContext, now: Date = .now) {
-        WidgetData.make(now: now, context: context).store()
-        WidgetCenter.shared.reloadAllTimelines()
+        let data = WidgetData.make(now: now, context: context)
+        let previous = WidgetData.snapshot()
+        data.store()
+        if previous?.hasSameContent(as: data) != true {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 }
 #endif

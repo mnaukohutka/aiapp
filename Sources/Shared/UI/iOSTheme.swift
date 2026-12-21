@@ -11,42 +11,54 @@ extension Color {
 
 struct OsaGlassShape<S: Shape>: View {
     let shape: S
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
+        if reduceTransparency {
             shape
-                .fill(Color.clear)
-                .glassEffect(.regular, in: shape)
+                .fill(Color.osaSurface)
                 .allowsHitTesting(false)
         } else {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) {
+                shape
+                    .fill(Color.clear)
+                    .glassEffect(.regular, in: shape)
+                    .allowsHitTesting(false)
+            } else {
+                shape
+                    .fill(.ultraThinMaterial)
+                    .allowsHitTesting(false)
+            }
+            #else
             shape
                 .fill(.ultraThinMaterial)
                 .allowsHitTesting(false)
+            #endif
         }
-        #else
-        shape
-            .fill(.ultraThinMaterial)
-            .allowsHitTesting(false)
-        #endif
     }
 }
 
 /// Liquid Glass, když je k dispozici SDK s iOS 26, jinak systémový materiál.
 struct OsaGlassModifier: ViewModifier {
     var cornerRadius: CGFloat = 22
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+        if reduceTransparency {
+            content.background(Color.osaSurface, in: .rect(cornerRadius: cornerRadius, style: .continuous))
         } else {
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) {
+                content.glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+            } else {
+                content.background(.ultraThinMaterial, in: .rect(cornerRadius: cornerRadius, style: .continuous))
+            }
+            #else
             content.background(.ultraThinMaterial, in: .rect(cornerRadius: cornerRadius, style: .continuous))
+            #endif
         }
-        #else
-        content.background(.ultraThinMaterial, in: .rect(cornerRadius: cornerRadius, style: .continuous))
-        #endif
     }
 }
 

@@ -40,6 +40,8 @@ struct WatchOverviewView: View {
 
                 if !store.hasData {
                     emptyState
+                } else if items.isEmpty, let holiday = day?.holidayName {
+                    holidayState(holiday)
                 } else if let current {
                     currentCard(current, minute: minute)
                 } else if let next {
@@ -155,6 +157,25 @@ struct WatchOverviewView: View {
                 .foregroundStyle(.secondary)
         }
         .opacity(isCurrent ? 1 : 0.85)
+    }
+
+    private func holidayState(_ name: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: "sun.max.fill")
+                    .foregroundStyle(.yellow)
+                Text("Volno")
+                    .font(.headline)
+            }
+            Text(name)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text("Žádné hodiny ani úkoly.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .padding(8)
+        .background(Color(white: 0.15), in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     private var emptyState: some View {

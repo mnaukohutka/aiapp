@@ -6,6 +6,7 @@ struct LessonDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(SettingsStore.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var exams: [Exam]
     @Query private var homework: [Homework]
     @Query private var substitutions: [Substitution]
@@ -473,7 +474,8 @@ struct LessonDetailView: View {
                             Image(systemName: "brain.head.profile")
                                 .font(.title3)
                                 .foregroundStyle(Color.accentColor)
-                                .padding(8)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Spustit režim učení")
@@ -484,7 +486,8 @@ struct LessonDetailView: View {
                             Image(systemName: "brain.head.profile")
                                 .font(.title3)
                                 .foregroundStyle(Color.secondary)
-                                .padding(8)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Režim učení není v této verzi")
@@ -539,6 +542,8 @@ struct LessonDetailView: View {
                             Image(systemName: "timer")
                                 .font(.title3)
                                 .foregroundStyle(Color.accentColor)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Spustit režim soustředění")
@@ -549,13 +554,15 @@ struct LessonDetailView: View {
                             Image(systemName: "timer")
                                 .font(.title3)
                                 .foregroundStyle(Color.secondary)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Režim učení není v této verzi")
                         #endif
                         Button {
                             let willBeDone = !task.isDone
-                            withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.6)) {
                                 task.isDone.toggle()
                             }
                             guard FormSave.saveReporting(context) else { return }
@@ -571,6 +578,8 @@ struct LessonDetailView: View {
                                 .foregroundStyle(task.isDone ? Color.accentColor : Color.secondary)
                                 .symbolEffect(.bounce, value: task.isDone)
                                 .contentTransition(.symbolEffect(.replace))
+                                .frame(width: 44, height: 44)
+                                .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(task.isDone ? "Označit jako nesplněné" : "Označit jako splněné")

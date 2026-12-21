@@ -23,8 +23,8 @@ plynule vybarvuje podle aktuálního času.
 - **Nastavení** – časy zvonění, předměty, vyučovací hodiny s periodicitou,
   prázdniny a volno, zkratky, akcentová barva, notifikace a režim učení
   se Screen Time.
-- **Tlačítko +** – sedí na úrovni nativní lišty záložek. Klepnutí otevře
-  nabídku (Suplování, Domácí úkol, Písemka, Událost).
+- **Tlačítko +** – plovoucí tlačítko vpravo dole nad lištou záložek. Klepnutí
+  otevře nabídku (Suplování, Domácí úkol, Písemka, Událost).
 - **Našeptávání** – formuláře nabízejí dřívější témata písemek a zadání úkolů
   u stejného předmětu a u vybraného předmětu rovnou ukážou učitele a místnost.
 - **Widgety** – Dnešní rozvrh a Písemky a úkoly se aktualizují po každé změně

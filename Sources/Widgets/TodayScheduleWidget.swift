@@ -32,7 +32,11 @@ struct TodayScheduleProvider: TimelineProvider {
             ) else { continue }
             entries.append(TodayScheduleEntry(date: date, data: data))
         }
-        let next = Calendar.current.date(byAdding: .minute, value: 15, to: now) ?? now.addingTimeInterval(900)
+        let next = DayMath.calendar.date(
+            byAdding: .day,
+            value: 1,
+            to: DayMath.startOfDay(now)
+        ) ?? now.addingTimeInterval(86_400)
         completion(Timeline(entries: entries, policy: .after(next)))
     }
 }

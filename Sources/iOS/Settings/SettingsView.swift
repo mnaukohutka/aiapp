@@ -214,13 +214,21 @@ struct AccentPickerView: View {
 
     private let columns = [GridItem(.adaptive(minimum: 56), spacing: 16)]
 
+    private var accents: [PaletteColor] {
+        var list = Palette.accents
+        if let current = PaletteColor(hex: settings.state.accentHex),
+           !list.contains(where: { $0.hex == current.hex }) {
+            list.insert(current, at: 0)
+        }
+        return list
+    }
+
     var body: some View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 16) {
-                ForEach(Palette.accents, id: \.hex) { color in
+                ForEach(accents, id: \.hex) { color in
                     Button {
                         settings.setAccent(color.hex)
-                        Haptics.impact(.light)
                     } label: {
                         Circle()
                             .fill(Color(palette: color))
@@ -234,6 +242,8 @@ struct AccentPickerView: View {
                             }
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Akcentová barva")
+                    .accessibilityAddTraits(color.hex == settings.state.accentHex ? .isSelected : [])
                 }
             }
             .padding(24)
@@ -295,7 +305,6 @@ struct ResidenceView: View {
                             Button {
                                 settings.setResidence(district)
                                 HolidaySync.sync(context: context, settings: settings)
-                                Haptics.impact(.light)
                             } label: {
                                 HStack {
                                     Text(district)

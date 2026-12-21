@@ -63,7 +63,7 @@ struct WatchSnapshot: Codable, Equatable {
             snapshotDays.append(
                 Day(
                     date: date,
-                    items: items.map { item in
+                    items: LessonMerge.merged(items).map { item in
                         Item(
                             id: item.id,
                             title: item.title,

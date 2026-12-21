@@ -23,6 +23,7 @@ struct PlanView: View {
     @Environment(StoreHealth.self) private var storeHealth
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \Exam.date) private var exams: [Exam]
     @Query(sort: \Homework.dueDate) private var homework: [Homework]
 
@@ -345,7 +346,7 @@ struct PlanView: View {
         return HStack(spacing: 12) {
             Button {
                 let willBeDone = !task.isDone
-                let saved = withAnimation(.spring(response: 0.32, dampingFraction: 0.6)) {
+                let saved = withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.6)) {
                     save { task.isDone.toggle() }
                 }
                 guard saved else { return }
@@ -361,8 +362,11 @@ struct PlanView: View {
                     .foregroundStyle(task.isDone ? Color.osaToday : Color.secondary)
                     .symbolEffect(.bounce, value: task.isDone)
                     .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(task.isDone ? "Označit jako nesplněné" : "Označit jako splněné")
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.subjectName)

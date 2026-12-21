@@ -14,6 +14,9 @@ struct DayTimeline: View {
     var selectedID: String? = nil
     var onSelect: ((DayItem) -> Void)? = nil
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var heightScale: CGFloat = 1
+
     /// Identita pro animaci. Zůstává stejná, i když se předmět přesune na jinou
     /// hodinu nebo se z něj stane dvouhodinovka, takže se prvek na ose přeskupí
     /// místo přebliknutí.
@@ -24,7 +27,7 @@ struct DayTimeline: View {
 
     var body: some View {
         let shown = Self.identified(LessonMerge.merged(items))
-        let layout = TimelineLayout(slots: shown.map(\.item.slot))
+        let layout = TimelineLayout(slots: shown.map(\.item.slot), scale: heightScale)
         let fills = progress(for: layout, items: shown.map(\.item))
         let resolvedColors = colors.isEmpty
             ? Palette.contrastingColors(for: shown.map(\.item.colorName))
@@ -59,7 +62,7 @@ struct DayTimeline: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topLeading)))
             }
         }
-        .animation(.snappy(duration: 0.45), value: shown)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: shown)
     }
 
     /// Barva předmětu z kontrastní palety dne.
@@ -131,7 +134,8 @@ struct TimelineRow: View {
                         .font(.headline)
                         .strikethrough(item.isCancelled)
                         .foregroundStyle(item.isCancelled ? Color.secondary : Color.primary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                         .contentTransition(.interpolate)
                     if item.hasExam {
                         Image(systemName: "exclamationmark.circle.fill")
@@ -156,7 +160,8 @@ struct TimelineRow: View {
                     Text(item.subtitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                         .contentTransition(.interpolate)
                 }
             }
@@ -165,7 +170,9 @@ struct TimelineRow: View {
 
             Text("\(DayMath.timeString(item.startMinute))–\(DayMath.timeString(item.endMinute))")
                 .font(.caption2.monospacedDigit())
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .contentTransition(.numericText())
         }
         .background(

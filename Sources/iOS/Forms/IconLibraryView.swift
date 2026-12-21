@@ -62,7 +62,6 @@ struct IconLibraryView: View {
                 ForEach(icons, id: \.self) { icon in
                     Button {
                         selection = icon
-                        Haptics.impact(.light)
                         dismiss()
                     } label: {
                         Image(systemName: icon)
@@ -75,7 +74,7 @@ struct IconLibraryView: View {
                             )
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(icon)
+                    .accessibilityLabel(IconCatalog.label(for: icon))
                 }
             }
         }

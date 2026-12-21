@@ -139,8 +139,8 @@ enum Palette {
 
     /// Nabídka akcentových barev v nastavení.
     static let accents: [PaletteColor] = [
-        "#0091FF", "#46A758", "#F76B15", "#E5484D",
-        "#8E4EC6", "#D6409F", "#12A594", "#6E56CF"
+        "#0091FF", "#8E4EC6", "#D6409F", "#12A594",
+        "#6E56CF", "#0E7490", "#7E22CE", "#475569"
     ].compactMap(PaletteColor.init(hex:))
 
     static func index(for name: String) -> Int {

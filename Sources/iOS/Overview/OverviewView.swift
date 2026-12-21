@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 struct OverviewView: View {
     @Environment(SettingsStore.self) private var settings
@@ -7,6 +8,7 @@ struct OverviewView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \BellTime.period) private var bells: [BellTime]
     @Query private var subjects: [Subject]
     @Query private var lessons: [TimetableEntry]
@@ -17,6 +19,8 @@ struct OverviewView: View {
     @Query(sort: \Holiday.startDate) private var holidays: [Holiday]
 
     @State private var selectedDate = DayMath.startOfDay(.now)
+    @State private var lastKnownToday = DayMath.startOfDay(.now)
+    @State private var suppressNextDateCollapse = false
     @State private var detailItem: DayItem?
     @State private var selectedItemID: String?
     @AppStorage("osa.greeting.lastShownDay") private var lastGreetingDay = ""
@@ -79,7 +83,10 @@ struct OverviewView: View {
         .sheet(item: $detailItem) { item in
             LessonDetailView(item: item, date: selectedDate, colors: subjectColors)
         }
-        .onAppear(perform: prepareGreeting)
+        .onAppear {
+            refreshTodayIfNeeded()
+            prepareGreeting()
+        }
         .onDisappear {
             greetingTask?.cancel()
             if greetingExpanded { lastGreetingDay = todayKey }
@@ -89,7 +96,23 @@ struct OverviewView: View {
             selectedItemID = nil
             detailItem = nil
             selectionContext.clear()
-            collapseGreeting()
+            if suppressNextDateCollapse {
+                suppressNextDateCollapse = false
+                prepareGreeting()
+            } else {
+                collapseGreeting()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            refreshTodayIfNeeded()
+        }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                guard !Task.isCancelled else { return }
+                refreshTodayIfNeeded()
+            }
         }
     }
 
@@ -102,7 +125,21 @@ struct OverviewView: View {
         String(Int(DayMath.startOfDay(.now).timeIntervalSince1970))
     }
 
+    private func refreshTodayIfNeeded() {
+        let today = DayMath.startOfDay(.now)
+        guard today != lastKnownToday else { return }
+        let wasFollowingToday = DayMath.isSameDay(selectedDate, lastKnownToday)
+        lastKnownToday = today
+        guard wasFollowingToday else { return }
+        suppressNextDateCollapse = true
+        selectedDate = today
+    }
+
     private func prepareGreeting() {
+        guard !UIAccessibility.isVoiceOverRunning else {
+            greetingExpanded = true
+            return
+        }
         guard lastGreetingDay != todayKey else {
             greetingExpanded = false
             return
@@ -110,13 +147,14 @@ struct OverviewView: View {
         greetingExpanded = true
         greetingTask?.cancel()
         greetingTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(4))
-            guard !Task.isCancelled else { return }
+            try? await Task.sleep(for: .seconds(7))
+            guard !Task.isCancelled, !UIAccessibility.isVoiceOverRunning else { return }
             collapseGreeting()
         }
     }
 
     private func collapseGreeting() {
+        guard !UIAccessibility.isVoiceOverRunning else { return }
         lastGreetingDay = todayKey
         guard greetingExpanded else { return }
         greetingTask?.cancel()
@@ -152,6 +190,9 @@ struct OverviewView: View {
                     tint: Color(palette: settings.accent)
                 )
                 .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            } else {
+                compactHeader
+                    .transition(.opacity)
             }
             DayStrip(
                 selectedDate: $selectedDate,
@@ -159,11 +200,28 @@ struct OverviewView: View {
                 homeworkDays: homeworkDays,
                 accent: Color(palette: settings.accent)
             )
-            .frame(height: 96)
+            .frame(minHeight: 96)
         }
         .frame(maxWidth: 860)
         .frame(maxWidth: .infinity)
         .clipped()
+    }
+
+    private var compactHeader: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("\(DayMath.weekdayLong(DayMath.weekday(of: selectedDate))) \(DayMath.dayNumber(selectedDate))")
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+            Text(daySummary.status)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+        .accessibilityElement(children: .combine)
     }
 
     private var daySummary: DaySummary {

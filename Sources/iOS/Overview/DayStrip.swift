@@ -18,7 +18,6 @@ struct DayStrip: View {
                     ForEach(Array(range), id: \.self) { offset in
                         let day = DayMath.day(offset: offset)
                         Button {
-                            Haptics.impact(.light)
                             withAnimation(.snappy(duration: 0.25)) { selectedDate = day }
                         } label: {
                             cell(for: day)
@@ -49,23 +48,29 @@ struct DayStrip: View {
         let hasExam = examDays.contains(DayMath.startOfDay(day))
         let hasHomework = homeworkDays.contains(DayMath.startOfDay(day))
         let number = DayMath.calendar.component(.day, from: day)
+        let monthStart = number == 1
 
         return VStack(spacing: 3) {
-            Text(DayMath.weekdayShort(DayMath.weekday(of: day)))
+            Text(monthStart ? DayMath.monthShort(day) : DayMath.weekdayShort(DayMath.weekday(of: day)))
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(isToday ? Color.osaToday : (hasExam ? Color.osaExam : Color.secondary))
+                .lineLimit(1)
             Text("\(number)")
                 .font(.system(.title3, design: .rounded, weight: .semibold))
                 .foregroundStyle(isSelected ? accent.readableForeground : Color.primary)
             HStack(spacing: 3) {
                 if hasExam {
-                    Circle().fill(Color.osaExam).frame(width: 4, height: 4)
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.system(size: 7, weight: .bold))
+                        .foregroundStyle(Color.osaExam)
                 }
                 if hasHomework {
-                    Circle().fill(Color.osaHomework).frame(width: 4, height: 4)
+                    Image(systemName: "clock.fill")
+                        .font(.system(size: 7, weight: .bold))
+                        .foregroundStyle(Color.osaHomework)
                 }
             }
-            .frame(height: 5)
+            .frame(height: 8)
         }
         .frame(width: cellWidth, height: cellHeight)
         .background {
@@ -74,7 +79,10 @@ struct DayStrip: View {
         }
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(isToday ? Color.osaToday : Color.clear, lineWidth: 1.5)
+                .strokeBorder(
+                    isSelected ? accent.readableForeground.opacity(0.9) : (isToday ? Color.osaToday : Color.clear),
+                    lineWidth: isSelected ? 2 : 1.5
+                )
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(DayMath.weekdayLong(DayMath.weekday(of: day))) \(DayMath.dayNumber(day))")
