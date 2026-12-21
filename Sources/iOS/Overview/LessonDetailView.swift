@@ -84,6 +84,7 @@ struct LessonDetailView: View {
                     detailContent
                         .navigationTitle(item.title)
                         .navigationBarTitleDisplayMode(.inline)
+                        .toolbarBackground(.hidden, for: .navigationBar)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button("Hotovo") { close() }
@@ -95,6 +96,7 @@ struct LessonDetailView: View {
         .sheet(item: $sheet) { destination in
             sheetView(destination)
         }
+        .presentationBackground(.clear)
     }
 
     private var detailContent: some View {
@@ -118,7 +120,7 @@ struct LessonDetailView: View {
             .frame(maxWidth: 620)
             .frame(maxWidth: .infinity)
         }
-        .background(Color.osaBackground)
+        .background(AmbientBackground())
     }
 
     @ViewBuilder

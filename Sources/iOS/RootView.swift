@@ -6,6 +6,8 @@ enum AppTab: String, CaseIterable, Identifiable {
     case overview
     case plan
     case settings
+    /// Není záložka. Systém ji na iOS 26 kreslí jako samostatné tlačítko vedle lišty.
+    case add
 
     var id: String { rawValue }
 
@@ -16,6 +18,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .overview: return "Přehled"
         case .plan: return "Plán"
         case .settings: return "Nastavení"
+        case .add: return "Přidat"
         }
     }
 
@@ -24,6 +27,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .overview: return "calendar.day.timeline.left"
         case .plan: return "checklist"
         case .settings: return "gearshape"
+        case .add: return "plus"
         }
     }
 }
@@ -44,13 +48,23 @@ struct RootView: View {
 
     private var isCompact: Bool { sizeClass != .regular }
 
+    /// Na iPhonu s iOS 26 stojí plus přímo v liště jako systémová záložka se search rolí.
+    private var usesSearchTab: Bool {
+        if #available(iOS 26.0, *) {
+            return isCompact
+        }
+        return false
+    }
+
     var body: some View {
         tabs
             .environment(selectionContext)
             .overlay(alignment: .bottomTrailing) {
-                plusButton
-                    .padding(.trailing, isCompact ? 18 : 24)
-                    .padding(.bottom, isCompact ? 20 : 24)
+                if !usesSearchTab {
+                    plusButton
+                        .padding(.trailing, isCompact ? 18 : 24)
+                        .padding(.bottom, isCompact ? 20 : 24)
+                }
             }
             .overlay {
                 if isMenuOpen {
@@ -128,17 +142,43 @@ struct RootView: View {
 
     // MARK: - Záložky
 
+    @ViewBuilder
     private var tabs: some View {
-        TabView(selection: $selection) {
-            OverviewView()
-                .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
-                .tag(AppTab.overview)
-            PlanView()
-                .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
-                .tag(AppTab.plan)
-            SettingsView()
-                .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
-                .tag(AppTab.settings)
+        if #available(iOS 26.0, *), isCompact {
+            TabView(selection: $selection) {
+                Tab("Přehled", systemImage: AppTab.overview.iconName, value: AppTab.overview) {
+                    OverviewView()
+                }
+                Tab("Plán", systemImage: AppTab.plan.iconName, value: AppTab.plan) {
+                    PlanView()
+                }
+                Tab("Nastavení", systemImage: AppTab.settings.iconName, value: AppTab.settings) {
+                    SettingsView()
+                }
+                Tab(value: AppTab.add, role: .search) {
+                    Color.clear
+                } label: {
+                    Label("Přidat", systemImage: "plus")
+                }
+            }
+            .onChange(of: selection) { previous, current in
+                guard current == .add else { return }
+                selection = previous == .add ? .overview : previous
+                openMenu()
+            }
+        } else {
+            TabView(selection: $selection) {
+                OverviewView()
+                    .tabItem { Label(AppTab.overview.title, systemImage: AppTab.overview.iconName) }
+                    .tag(AppTab.overview)
+                PlanView()
+                    .tabItem { Label(AppTab.plan.title, systemImage: AppTab.plan.iconName) }
+                    .tag(AppTab.plan)
+                SettingsView()
+                    .tabItem { Label(AppTab.settings.title, systemImage: AppTab.settings.iconName) }
+                    .tag(AppTab.settings)
+            }
+            .sensoryFeedback(.selection, trigger: selection)
         }
     }
 

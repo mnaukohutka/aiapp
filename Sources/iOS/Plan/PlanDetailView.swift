@@ -76,7 +76,7 @@ struct PlanDetailView: View {
             .frame(maxWidth: 620)
             .frame(maxWidth: .infinity)
         }
-        .background(Color.osaBackground)
+        .background(AmbientBackground())
     }
 
     private var header: some View {
