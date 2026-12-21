@@ -72,14 +72,14 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-0.7.1.4.ipa
+make ipa       # zabalí archiv do build/Osa-0.7.1.5.ipa
 make focus-ipa # varianta s povoleným Screen Time (vyžaduje Family Controls)
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v0.7.1.4` obsahuje nepodepsané `Osa-0.7.1.4.ipa`. Marketingová
-verze uvnitř IPA je `0.7.1` (build `33`); čtyřčíselné označení zůstává jen
+Release `v0.7.1.5` obsahuje nepodepsané `Osa-0.7.1.5.ipa`. Marketingová
+verze uvnitř IPA je `0.7.1` (build `34`); čtyřčíselné označení zůstává jen
 v názvu vydání a tagu. Takové IPA nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.

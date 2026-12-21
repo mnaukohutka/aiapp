@@ -1,17 +1,16 @@
-# Osa 0.7.1.4 — plus zpět v liště a čistší detail
+# Osa 0.7.1.5 — boční panel bez vlastního gradientu
 
-Opravná verze vrací plus do hlavního menu na iPhonu a odstraňuje šedý
-obdélník za detailem hodiny. Marketingová verze zůstává `0.7.1`, build je
-`33`; veřejné označení vydání je `0.7.1.4`.
+Opravná verze odstraňuje samostatný gradient v postranním panelu.
+Marketingová verze zůstává `0.7.1`, build je `34`; veřejné označení vydání
+je `0.7.1.5`.
 
 ## Změny
-- Na iPhonu s iOS 26 je plus znovu součástí hlavního menu jako systémová
-  záložka se search rolí. Na iPadu a starších systémech zůstává plovoucí
-  tlačítko.
-- Detail hodiny v Přehledu už nemá šedé pozadí. Používá stejné ambientní
-  pozadí jako Přehled, takže záře zůstává viditelná i za detailem.
-- Detail v postranní liště v Plánu používá stejné ambientní pozadí.
-- Ostatní opravy z 0.7.1.2 a návrat postranní lišty z 0.7.1.3 zůstávají.
+- Detail v postranním panelu Přehledu je průhledný a používá společný
+  ambientní podklad celé obrazovky. Nevzniká tak druhý gradient.
+- Detail v postranním panelu Plánu znovu používá běžné pozadí seznamu.
+- Detail hodiny otevřený jako sheet si ponechává ambientní pozadí, takže
+  záře z Přehledu zůstává viditelná.
+- Plus zůstává na iPhonu s iOS 26 v hlavním menu jako search záložka.
 
 ## Ověření
 - Logické testy projdou.

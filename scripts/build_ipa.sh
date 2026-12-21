@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ARCHIVE="${1:-build/Osa.xcarchive}"
-OUTPUT="${2:-build/Osa-0.7.1.4.ipa}"
+OUTPUT="${2:-build/Osa-0.7.1.5.ipa}"
 APP="$(find "${ARCHIVE}/Products/Applications" -maxdepth 1 -type d -name '*.app' 2>/dev/null | head -n 1)"
 
 if [ -z "${APP}" ] || [ ! -d "${APP}" ]; then

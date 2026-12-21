@@ -120,7 +120,13 @@ struct LessonDetailView: View {
             .frame(maxWidth: 620)
             .frame(maxWidth: .infinity)
         }
-        .background(AmbientBackground())
+        .background {
+            if isInline {
+                Color.clear
+            } else {
+                AmbientBackground()
+            }
+        }
     }
 
     @ViewBuilder
