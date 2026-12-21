@@ -135,7 +135,6 @@ struct FocusPreferences: Codable, Equatable {
 struct SettingsState: Codable, Equatable {
     var accentHex: String = "#0091FF"
     var useShortNames: Bool = false
-    var longPressAction: QuickActionKind = .homework
     var didFinishOnboarding: Bool = false
     var notifications: NotificationPreferences = NotificationPreferences()
     /// Trvalé bydliště. Prázdniny se počítají jen pro Česko.
@@ -149,7 +148,6 @@ struct SettingsState: Codable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         accentHex = try container.decodeIfPresent(String.self, forKey: .accentHex) ?? "#0091FF"
         useShortNames = try container.decodeIfPresent(Bool.self, forKey: .useShortNames) ?? false
-        longPressAction = try container.decodeIfPresent(QuickActionKind.self, forKey: .longPressAction) ?? .homework
         didFinishOnboarding = try container.decodeIfPresent(Bool.self, forKey: .didFinishOnboarding) ?? false
         notifications = try container.decodeIfPresent(NotificationPreferences.self, forKey: .notifications)
             ?? NotificationPreferences()
@@ -195,7 +193,6 @@ final class SettingsStore {
 
     var accent: PaletteColor { Palette.color(hex: state.accentHex) }
     var useShortNames: Bool { state.useShortNames }
-    var longPressAction: QuickActionKind { state.longPressAction }
     var notifications: NotificationPreferences { state.notifications }
     var didFinishOnboarding: Bool { state.didFinishOnboarding }
     var residence: String { state.residence }
@@ -208,10 +205,6 @@ final class SettingsStore {
 
     func setUseShortNames(_ value: Bool) {
         update { $0.useShortNames = value }
-    }
-
-    func setLongPressAction(_ action: QuickActionKind) {
-        update { $0.longPressAction = action }
     }
 
     func setDidFinishOnboarding(_ value: Bool) {

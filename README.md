@@ -21,11 +21,10 @@ plynule vybarvuje podle aktuálního času.
   odškrtávání úkolů. Na tabletu má Plán pravý sloupec s celým detailem
   vybrané písemky nebo úkolu.
 - **Nastavení** – časy zvonění, předměty, vyučovací hodiny s periodicitou,
-  prázdniny a volno, zkratky, akcentová barva, akce pro dlouhé podržení,
-  notifikace a režim učení se Screen Time.
-- **Tlačítko +** – sedí na úrovni nativní lišty záložek. Krátké klepnutí otevře
-  nabídku (Suplování, Domácí úkol, Písemka, Událost), dlouhé podržení rovnou
-  spustí zvolenou akci.
+  prázdniny a volno, zkratky, akcentová barva, notifikace a režim učení
+  se Screen Time.
+- **Tlačítko +** – sedí na úrovni nativní lišty záložek. Klepnutí otevře
+  nabídku (Suplování, Domácí úkol, Písemka, Událost).
 - **Našeptávání** – formuláře nabízejí dřívější témata písemek a zadání úkolů
   u stejného předmětu a u vybraného předmětu rovnou ukážou učitele a místnost.
 - **Widgety** – Dnešní rozvrh a Písemky a úkoly se aktualizují po každé změně
@@ -73,14 +72,15 @@ Nebo z terminálu:
 make project   # vygeneruje Osa.xcodeproj
 make build     # build pro simulátor
 make archive   # release archiv bez podpisu
-make ipa       # zabalí archiv do build/Osa-0.7.1.ipa
+make ipa       # zabalí archiv do build/Osa-0.7.1.1.ipa
 make focus-ipa # varianta s povoleným Screen Time (vyžaduje Family Controls)
 ```
 
 ## Nepodepsaná beta (IPA)
 
-Release `v0.7.1` obsahuje nepodepsané `Osa-0.7.1.ipa`. Takové IPA
-nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
+Release `v0.7.1.1` obsahuje nepodepsané `Osa-0.7.1.1.ipa`. Marketingová
+verze uvnitř IPA je `0.7.1` (build `30`); čtyřčíselné označení zůstává jen
+v názvu vydání a tagu. Takové IPA nenainstaluješ pouhým klepnutím. Použij nástroj pro sideloading (AltStore,
 Sideloadly, Xcode) a podepiš ji svým Apple ID. Bez platného vývojářského účtu
 platí omezení Applu: aplikace po nějaké době vyprší a je nutné ji podepsat znovu.
 
