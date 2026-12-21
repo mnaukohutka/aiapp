@@ -1,29 +1,22 @@
-# Osa 0.7.1.1 — přístupnost, barvy a widgety
+# Osa 0.7.1.2 — nativní navigace a widgety
 
-Opravná verze navazuje na 0.7.1. Marketingová verze zůstává `0.7.1`,
-build je `30`; veřejné označení vydání je `0.7.1.1`.
+Opravná verze navazuje na 0.7.1.1. Marketingová verze zůstává `0.7.1`,
+build je `31`; veřejné označení vydání je `0.7.1.2`.
 
 ## Změny
-- Odstraněno nefunkční nastavení akce pro dlouhé podržení tlačítka **+**
-  z modelu nastavení i z README. Tlačítko **+** je nyní plovoucí a otevírá
-  nabídku jedním klepnutím.
-- Časová osa a hlavička Přehledu lépe rostou s Dynamic Type. Časy jsou
-  čitelnější, texty se mohou zlomit do dvou řádků.
-- Z nabídky akcentů zmizely zelená, oranžová a červená, aby nesplývaly
-  s dneškem, písemkou a úkolem. Vybraný den má navíc výrazný obrys a písemka
-  s úkolem používají ikony místo barevných teček.
-- Větší dotykové plochy a popisky pro VoiceOver: zaškrtávání úkolů, focus
-  tlačítka, výběr ikon a akcentů.
-- Reduce Transparency nahrazuje průhledné sklo plnou plochou.
-- Watch rozlišuje volno od chybějících dat a zobrazí samostatný stav „Volno“.
-- Pozdrav zůstává 7 sekund, nezkracuje se při zapnutém VoiceOveru a po sbalení
-  zůstane kompaktní řádek s datem a souhrnem dne.
-- Přehled se po půlnoci nebo návratu z pozadí sám posune na dnešek, pokud
-  uživatel neměl vybraný jiný den. Denní pás ukáže měsíc na prvním dni.
-- Widgety filtrují úkoly po termínu, respektují volno, spojují dvouhodinovky
-  a obnovují se až o půlnoci. Překreslení proběhne jen při skutečné změně dat.
-- Watch snapshot také spojuje dvouhodinovky.
-- Reduce Motion je respektován u animace osy, odškrtávání a nabídky.
+- iPad používá nativní `NavigationSplitView` s postranním panelem Přehled, Plán a
+  Nastavení. Zmizela ručně vyráběná pravá lišta i dvě větve rozvržení.
+- Detail hodiny, písemky a úkolu se otevírá v `NavigationStack`; formuláře
+  se otevírají jako listy s výškami medium a large.
+- Řádky v Plánu mají chevron a celá plocha kromě zaškrtávacího tlačítka
+  vede na detail.
+- Onboarding nabízí hledatelný výběr okresu místo dlouhého menu.
+- Prázdný den má jedno výrazné tlačítko Přidat s volbou písemky, úkolu
+  nebo události.
+- Widget Dnešní rozvrh zobrazuje i vlastní události, které nejsou v rozvrhu,
+  a používá systémovou typografii místo pevných velikostí písma.
+- Widget Písemky a úkoly používá stejnou typografii a mono číslice u časů.
+- Confetti se spustí až po splnění posledního otevřeného úkolu.
 
 ## Ověření
 - Logické testy prošly.

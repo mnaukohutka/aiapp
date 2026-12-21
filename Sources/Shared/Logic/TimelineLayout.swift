@@ -1,7 +1,7 @@
 import Foundation
 
 /// Jeden prvek dne na časové ose (hodina nebo událost).
-struct TimelineSlot: Equatable {
+struct TimelineSlot: Equatable, Hashable {
     var startMinute: Int
     var endMinute: Int
 

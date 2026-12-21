@@ -15,12 +15,41 @@ struct WidgetLesson: Identifiable, Codable, Equatable {
     var isCancelled: Bool
 }
 
+struct WidgetEvent: Identifiable, Codable, Equatable {
+    var id: String
+    var title: String
+    var time: String
+    var iconName: String
+    var colorHex: String
+}
+
 struct WidgetDay: Identifiable, Codable, Equatable {
     var date: Date
     var lessons: [WidgetLesson]
     var holidayName: String?
+    var events: [WidgetEvent] = []
 
     var id: Date { date }
+
+    init(
+        date: Date,
+        lessons: [WidgetLesson],
+        holidayName: String?,
+        events: [WidgetEvent] = []
+    ) {
+        self.date = date
+        self.lessons = lessons
+        self.holidayName = holidayName
+        self.events = events
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        date = try container.decode(Date.self, forKey: .date)
+        lessons = try container.decodeIfPresent([WidgetLesson].self, forKey: .lessons) ?? []
+        holidayName = try container.decodeIfPresent(String.self, forKey: .holidayName)
+        events = try container.decodeIfPresent([WidgetEvent].self, forKey: .events) ?? []
+    }
 }
 
 struct WidgetTask: Identifiable, Codable, Equatable {
@@ -191,7 +220,25 @@ struct WidgetData: Codable, Equatable {
                         isCancelled: item.isCancelled
                     )
                 }
-            days.append(WidgetDay(date: date, lessons: lessons, holidayName: holiday?.name))
+            let dayEvents = items
+                .filter { $0.kind == .event }
+                .map { item in
+                    WidgetEvent(
+                        id: item.id,
+                        title: item.title,
+                        time: "\(DayMath.timeString(item.startMinute))–\(DayMath.timeString(item.endMinute))",
+                        iconName: item.iconName,
+                        colorHex: Palette.color(for: item.colorName).hex
+                    )
+                }
+            days.append(
+                WidgetDay(
+                    date: date,
+                    lessons: lessons,
+                    holidayName: holiday?.name,
+                    events: dayEvents
+                )
+            )
         }
 
         let holidayRanges = holidays.map(\.range)

@@ -21,16 +21,12 @@ struct PlanView: View {
     @Environment(\.modelContext) private var context
     @Environment(SettingsStore.self) private var settings
     @Environment(StoreHealth.self) private var storeHealth
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \Exam.date) private var exams: [Exam]
     @Query(sort: \Homework.dueDate) private var homework: [Homework]
 
     @State private var filter: PlanFilter = .all
     private enum PlanSheet: Identifiable {
-        case editExam(Exam)
-        case editHomework(Homework)
         case addExam
         case addHomework
         case focusUnavailable
@@ -41,8 +37,6 @@ struct PlanView: View {
 
         var id: String {
             switch self {
-            case .editExam(let exam): return "exam-\(exam.uuid.uuidString)"
-            case .editHomework(let task): return "homework-\(task.uuid.uuidString)"
             case .addExam: return "add-exam"
             case .addHomework: return "add-homework"
             case .focusUnavailable: return "focus-unavailable"
@@ -55,7 +49,6 @@ struct PlanView: View {
     }
 
     @State private var sheet: PlanSheet?
-    @State private var selectedPlan: PlanSelection?
     @State private var errorMessage: String?
     @State private var showsError = false
 
@@ -101,70 +94,39 @@ struct PlanView: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            let wide = horizontalSizeClass == .regular
-                && verticalSizeClass == .regular
-                && proxy.size.width >= 900
-                && proxy.size.width > proxy.size.height
-
-            NavigationStack {
-                if wide {
-                    HStack(alignment: .top, spacing: 0) {
-                        planList(wide: true)
-
-                        Divider()
-                            .opacity(0.4)
-
-                        Group {
-                            if selectedPlan == nil {
-                                ScrollView {
-                                    planSidebar
-                                }
-                                .scrollIndicators(.hidden)
-                            } else {
-                                planSidebar
-                            }
-                        }
-                        .frame(width: min(420, proxy.size.width * 0.38))
-                    }
-                } else {
-                    planList(wide: false)
-                }
+        NavigationStack {
+            planList
+        }
+        .sheet(item: $sheet) { destination in
+            switch destination {
+            case .addExam: ExamForm()
+            case .addHomework: HomeworkForm()
+            case .focusUnavailable:
+                FocusUnavailableSheet()
+            #if FOCUS_MODE
+            case .focusExam(let exam):
+                FocusSessionSheet(
+                    kind: .study,
+                    title: exam.topic.isEmpty ? exam.subjectName : exam.topic,
+                    settings: settings
+                )
+            case .focusHomework(let task):
+                FocusSessionSheet(
+                    kind: .focus,
+                    title: task.note.isEmpty ? task.subjectName : task.note,
+                    settings: settings
+                )
+            #endif
             }
-            .sheet(item: $sheet) { destination in
-                switch destination {
-                case .editExam(let exam): ExamForm(exam: exam)
-                case .editHomework(let task): HomeworkForm(homework: task)
-                case .addExam: ExamForm()
-                case .addHomework: HomeworkForm()
-                case .focusUnavailable:
-                    FocusUnavailableSheet()
-                #if FOCUS_MODE
-                case .focusExam(let exam):
-                    FocusSessionSheet(
-                        kind: .study,
-                        title: exam.topic.isEmpty ? exam.subjectName : exam.topic,
-                        settings: settings
-                    )
-                case .focusHomework(let task):
-                    FocusSessionSheet(
-                        kind: .focus,
-                        title: task.note.isEmpty ? task.subjectName : task.note,
-                        settings: settings
-                    )
-                #endif
-                }
-            }
-            .alert("Nepodařilo se uložit", isPresented: $showsError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(errorMessage ?? "Zkus to znovu.")
-            }
+        }
+        .alert("Nepodařilo se uložit", isPresented: $showsError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "Zkus to znovu.")
         }
     }
 
-    @ViewBuilder
-    private func planList(wide: Bool) -> some View {
+    private var planList: some View {
         List {
             Section {
                 Picker("Filtr", selection: $filter) {
@@ -180,7 +142,7 @@ struct PlanView: View {
             if filter != .homework, !upcomingExams.isEmpty {
                 Section("Písemky") {
                     ForEach(upcomingExams) { exam in
-                        examRow(exam, wide: wide)
+                        examRow(exam)
                     }
                 }
             }
@@ -188,7 +150,7 @@ struct PlanView: View {
             if filter != .exams, !openHomework.isEmpty {
                 Section("Domácí úkoly") {
                     ForEach(openHomework) { task in
-                        homeworkRow(task, wide: wide)
+                        homeworkRow(task)
                     }
                 }
             }
@@ -196,7 +158,7 @@ struct PlanView: View {
             if filter != .exams, !doneHomework.isEmpty {
                 Section("Splněno") {
                     ForEach(doneHomework) { task in
-                        homeworkRow(task, wide: wide)
+                        homeworkRow(task)
                     }
                 }
             }
@@ -236,27 +198,6 @@ struct PlanView: View {
                 )
             }
         }
-        .onChange(of: filter) { _, _ in
-            selectedPlan = nil
-        }
-    }
-
-    @ViewBuilder
-    private var planSidebar: some View {
-        if let selectedPlan {
-            PlanDetailView(
-                selection: selectedPlan,
-                onClose: { self.selectedPlan = nil }
-            )
-            .id(selectedPlan.id)
-        } else {
-            ContentUnavailableView(
-                "Vyber písemku nebo úkol",
-                systemImage: "sidebar.right",
-                description: Text("Klepni na položku v seznamu a tady se ukáže celý detail.")
-            )
-            .padding(.top, 60)
-        }
     }
 
     @discardableResult
@@ -277,13 +218,9 @@ struct PlanView: View {
         }
     }
 
-    private func examRow(_ exam: Exam, wide: Bool) -> some View {
-        Button {
-            if wide {
-                selectedPlan = .exam(exam)
-            } else {
-                sheet = .editExam(exam)
-            }
+    private func examRow(_ exam: Exam) -> some View {
+        NavigationLink {
+            PlanDetailView(selection: .exam(exam), isInline: false, isPushed: true)
         } label: {
             HStack(spacing: 12) {
                 SubjectBadge(
@@ -308,6 +245,9 @@ struct PlanView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
             }
             .contentShape(.rect)
         }
@@ -334,14 +274,13 @@ struct PlanView: View {
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 save { context.delete(exam) }
-                selectedPlan = nil
             } label: {
                 Label("Smazat", systemImage: "trash")
             }
         }
     }
 
-    private func homeworkRow(_ task: Homework, wide: Bool) -> some View {
+    private func homeworkRow(_ task: Homework) -> some View {
         let overdue = !task.isDone && DayMath.startOfDay(task.dueDate) < DayMath.startOfDay(.now)
         return HStack(spacing: 12) {
             Button {
@@ -352,7 +291,9 @@ struct PlanView: View {
                 guard saved else { return }
                 if willBeDone {
                     Haptics.success()
-                    ConfettiCenter.shared.burst()
+                    if homework.filter({ !$0.isDone }).isEmpty {
+                        ConfettiCenter.shared.burst()
+                    }
                 } else {
                     Haptics.impact(.light)
                 }
@@ -368,37 +309,41 @@ struct PlanView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(task.isDone ? "Označit jako nesplněné" : "Označit jako splněné")
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(task.subjectName)
-                    .font(.headline)
-                    .strikethrough(task.isDone)
-                    .foregroundStyle(task.isDone ? Color.secondary : Color.primary)
-                if !task.note.isEmpty {
-                    Text(task.note)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+            NavigationLink {
+                PlanDetailView(selection: .homework(task), isInline: false, isPushed: true)
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(task.subjectName)
+                            .font(.headline)
+                            .strikethrough(task.isDone)
+                            .foregroundStyle(task.isDone ? Color.secondary : Color.primary)
+                        if !task.note.isEmpty {
+                            Text(task.note)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                        }
+                    }
+
+                    Spacer(minLength: 8)
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(DayMath.relativeLabel(for: task.dueDate))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(overdue ? Color.osaExam : Color.osaHomework)
+                        Text("\(task.period). hodina")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
                 }
+                .contentShape(.rect)
             }
-
-            Spacer(minLength: 8)
-
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(DayMath.relativeLabel(for: task.dueDate))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(overdue ? Color.osaExam : Color.osaHomework)
-                Text("\(task.period). hodina")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .contentShape(.rect)
-        .onTapGesture {
-            if wide {
-                selectedPlan = .homework(task)
-            } else {
-                sheet = .editHomework(task)
-            }
+            .buttonStyle(.plain)
         }
         #if FOCUS_MODE
         .swipeActions(edge: .leading) {
@@ -422,7 +367,6 @@ struct PlanView: View {
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) {
                 save { context.delete(task) }
-                selectedPlan = nil
             } label: {
                 Label("Smazat", systemImage: "trash")
             }

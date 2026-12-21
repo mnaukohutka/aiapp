@@ -73,7 +73,7 @@ struct PlannedEvent: Equatable {
 }
 
 /// Jeden prvek na časové ose dne.
-struct DayItem: Identifiable, Equatable {
+struct DayItem: Identifiable, Equatable, Hashable {
     enum Kind: String {
         case lesson
         case event

@@ -34,6 +34,7 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var selection: AppTab = .overview
@@ -43,9 +44,16 @@ struct RootView: View {
     @State private var selectionContext = SelectionContext()
 
     private var isCompact: Bool { sizeClass != .regular }
+    private var usesSidebar: Bool { sizeClass == .regular && verticalSizeClass == .regular }
 
     var body: some View {
-        tabs
+        Group {
+            if usesSidebar {
+                splitRoot
+            } else {
+                tabs
+            }
+        }
             .environment(selectionContext)
             .overlay(alignment: .bottomTrailing) {
                 plusButton
@@ -126,7 +134,32 @@ struct RootView: View {
             }
     }
 
-    // MARK: - Záložky
+    // MARK: - Navigace
+
+    private var splitRoot: some View {
+        NavigationSplitView {
+            List(selection: $selection) {
+                Section("Osa") {
+                    ForEach(AppTab.allCases) { tab in
+                        Label(tab.title, systemImage: tab.iconName)
+                            .tag(tab)
+                    }
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationTitle("Osa")
+        } detail: {
+            switch selection {
+            case .overview:
+                OverviewView()
+            case .plan:
+                PlanView()
+            case .settings:
+                SettingsView()
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
 
     private var tabs: some View {
         TabView(selection: $selection) {

@@ -21,6 +21,7 @@ struct PlanDetailView: View {
 
     let selection: PlanSelection
     var isInline: Bool = true
+    var isPushed: Bool = false
     var onClose: (() -> Void)? = nil
 
     @State private var editing: EditRoute?
@@ -39,10 +40,10 @@ struct PlanDetailView: View {
 
     var body: some View {
         Group {
-            if let editing {
-                editForm(editing)
-            } else if isInline {
+            if isInline || isPushed {
                 detailContent
+                    .navigationTitle(title)
+                    .navigationBarTitleDisplayMode(.inline)
             } else {
                 NavigationStack {
                     detailContent
@@ -55,6 +56,9 @@ struct PlanDetailView: View {
                         }
                 }
             }
+        }
+        .sheet(item: $editing) { route in
+            editForm(route)
         }
     }
 

@@ -115,7 +115,7 @@ struct TasksWidgetView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.title3)
                     Text("Aktualizuj")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                 }
                 .widgetAccentable()
             } else {
@@ -125,7 +125,7 @@ struct TasksWidgetView: View {
                     Text("\(tasks.count)")
                         .font(.title3.weight(.bold))
                     Text("položek")
-                        .font(.system(size: 8))
+                        .font(.caption2)
                 }
                 .widgetAccentable()
             }
@@ -149,13 +149,13 @@ struct TasksWidgetView: View {
                 ForEach(Array(tasks.prefix(2))) { task in
                     HStack(spacing: 5) {
                         Image(systemName: task.kind == .exam ? "exclamationmark.circle.fill" : "clock.fill")
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.caption2.weight(.semibold))
                         Text(task.subject)
                             .font(.caption.weight(.semibold))
                             .lineLimit(1)
                         Spacer(minLength: 0)
                         Text(task.label(at: entry.date))
-                            .font(.system(size: 9))
+                            .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
                     .widgetAccentable()
@@ -242,7 +242,7 @@ struct TasksWidgetView: View {
     private func row(_ task: WidgetTask, font: Font = .caption) -> some View {
         HStack(spacing: 7) {
             Image(systemName: task.kind == .exam ? "exclamationmark.circle.fill" : "clock.fill")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(accent(task.colorHex))
             VStack(alignment: .leading, spacing: 0) {
                 Text(task.subject)
@@ -250,14 +250,15 @@ struct TasksWidgetView: View {
                     .lineLimit(1)
                 if !task.detail.isEmpty {
                     Text(task.detail)
-                        .font(.system(size: 9))
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
             Text(task.timeLabel.isEmpty ? task.label(at: entry.date) : "\(task.label(at: entry.date)) \(task.timeLabel)")
-                .font(.system(size: 9))
+                .font(.caption2)
+                .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }

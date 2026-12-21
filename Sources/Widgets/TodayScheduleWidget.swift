@@ -71,8 +71,10 @@ struct TodayScheduleWidgetView: View {
 
     private var day: WidgetDay? { entry.data.day(for: entry.date) }
     private var lessons: [WidgetLesson] { day?.lessons ?? entry.data.lessons }
+    private var events: [WidgetEvent] { day?.events ?? [] }
     private var holidayName: String? { day?.holidayName ?? entry.data.holidayName }
     private var isStale: Bool { !entry.data.hasDay(entry.date) }
+    private var hasItems: Bool { !lessons.isEmpty || !events.isEmpty }
 
     var body: some View {
         switch family {
@@ -96,8 +98,9 @@ struct TodayScheduleWidgetView: View {
     private var inlineText: String {
         if isStale { return "Data nejsou aktuální" }
         if let holiday = holidayName { return holiday }
-        guard let first = lessons.first else { return "Dnes volno" }
-        return "\(first.time) \(first.title)"
+        if let first = lessons.first { return "\(first.time) \(first.title)" }
+        if let first = events.first { return "\(first.time) \(first.title)" }
+        return "Dnes volno"
     }
 
     private var circular: some View {
@@ -108,24 +111,31 @@ struct TodayScheduleWidgetView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.title3)
                     Text("Aktualizuj")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                 } else if let holiday = holidayName {
                     Image(systemName: "sun.max.fill")
                         .font(.title3)
                     Text(holiday)
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 } else if let first = lessons.first {
                     Image(systemName: first.iconName)
                         .font(.title3)
                     Text(first.time)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                } else if let first = events.first {
+                    Image(systemName: first.iconName)
+                        .font(.title3)
+                    Text(first.time)
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
                 } else {
                     Image(systemName: "cup.and.saucer.fill")
                         .font(.title3)
                     Text("Volno")
-                        .font(.system(size: 9))
+                        .font(.caption2)
                 }
             }
             .widgetAccentable()
@@ -151,8 +161,21 @@ struct TodayScheduleWidgetView: View {
                 .widgetAccentable()
                 Text("\(first.time) · \(first.subtitle)")
                     .font(.caption2)
+                    .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+            } else if let first = events.first {
+                HStack(spacing: 6) {
+                    Image(systemName: first.iconName)
+                        .foregroundStyle(color(first.colorHex))
+                    Text(first.title)
+                        .font(.headline)
+                }
+                .widgetAccentable()
+                Text(first.time)
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
             } else {
                 Text("Volný den")
                     .font(.headline)
@@ -169,21 +192,21 @@ struct TodayScheduleWidgetView: View {
 
             if isStale {
                 staleState
-            } else if lessons.isEmpty {
-                Spacer()
-                if entry.data.isEmptyDataset {
-                    WidgetEmptyHint(compact: true)
-                } else {
-                    Text(holidayName ?? "Volný den")
-                        .font(.subheadline.weight(.semibold))
-                    Text(holidayName == nil ? "Žádné hodiny." : "Prázdniny, žádné hodiny.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
+            } else if !hasItems {
+                emptyState(compact: true)
             } else {
-                ForEach(Array(lessons.prefix(family == .systemSmall ? 3 : 5))) { lesson in
+                let lessonLimit = family == .systemSmall ? 2 : 5
+                let eventLimit = family == .systemSmall ? 1 : 2
+                ForEach(Array(lessons.prefix(lessonLimit))) { lesson in
                     row(lesson)
+                }
+                if !events.isEmpty {
+                    if !lessons.isEmpty {
+                        Divider().opacity(0.5)
+                    }
+                    ForEach(Array(events.prefix(eventLimit))) { event in
+                        eventRow(event)
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -195,21 +218,20 @@ struct TodayScheduleWidgetView: View {
             header
             if isStale {
                 staleState
-            } else if lessons.isEmpty {
-                Spacer()
-                if entry.data.isEmptyDataset {
-                    WidgetEmptyHint(compact: true)
-                } else {
-                    Text(holidayName ?? "Volný den")
-                        .font(.headline)
-                    Text("Žádné hodiny.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
+            } else if !hasItems {
+                emptyState(compact: true)
             } else {
                 ForEach(Array(lessons.prefix(limit))) { lesson in
                     row(lesson)
+                }
+                let remaining = max(0, limit - min(lessons.count, limit))
+                if !events.isEmpty, remaining > 0 {
+                    if !lessons.isEmpty {
+                        Divider().opacity(0.5)
+                    }
+                    ForEach(Array(events.prefix(remaining))) { event in
+                        eventRow(event)
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -221,30 +243,49 @@ struct TodayScheduleWidgetView: View {
             header
             if isStale {
                 staleState
-            } else if lessons.isEmpty {
-                Spacer()
-                if entry.data.isEmptyDataset {
-                    WidgetEmptyHint(compact: false)
-                } else {
-                    Text(holidayName ?? "Volný den")
-                        .font(.title3.weight(.semibold))
-                    Text("Žádné hodiny.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
+            } else if !hasItems {
+                emptyState(compact: false)
             } else {
-                LazyVGrid(
-                    columns: [GridItem(.flexible(), spacing: 16, alignment: .leading), GridItem(.flexible(), spacing: 16, alignment: .leading)],
-                    alignment: .leading,
-                    spacing: 10
-                ) {
-                    ForEach(Array(lessons.prefix(12))) { lesson in
-                        row(lesson, font: .subheadline, barHeight: 26)
+                if !lessons.isEmpty {
+                    LazyVGrid(
+                        columns: [GridItem(.flexible(), spacing: 16, alignment: .leading), GridItem(.flexible(), spacing: 16, alignment: .leading)],
+                        alignment: .leading,
+                        spacing: 10
+                    ) {
+                        ForEach(Array(lessons.prefix(12))) { lesson in
+                            row(lesson, font: .subheadline, barHeight: 26)
+                        }
+                    }
+                }
+                if !events.isEmpty {
+                    if !lessons.isEmpty {
+                        Divider().opacity(0.5)
+                    }
+                    Text("Události")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    ForEach(Array(events.prefix(4))) { event in
+                        eventRow(event, font: .subheadline)
                     }
                 }
                 Spacer(minLength: 0)
             }
+        }
+    }
+
+    private func emptyState(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Spacer(minLength: 0)
+            if entry.data.isEmptyDataset {
+                WidgetEmptyHint(compact: compact)
+            } else {
+                Text(holidayName ?? "Volný den")
+                    .font(compact ? .subheadline.weight(.semibold) : .title3.weight(.semibold))
+                Text(holidayName == nil ? "Žádné hodiny ani události." : "Prázdniny, žádné hodiny ani úkoly.")
+                    .font(compact ? .caption2 : .subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
         }
     }
 
@@ -272,6 +313,7 @@ struct TodayScheduleWidgetView: View {
             Spacer()
             Text(DayMath.dayNumber(entry.date))
                 .font(.caption2)
+                .monospacedDigit()
                 .foregroundStyle(.tertiary)
         }
     }
@@ -287,21 +329,42 @@ struct TodayScheduleWidgetView: View {
                     .strikethrough(lesson.isCancelled)
                     .lineLimit(1)
                 Text("\(lesson.time) · \(lesson.subtitle)")
-                    .font(.system(size: 9))
+                    .font(.caption2)
+                    .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
             if lesson.hasExam {
                 Image(systemName: "exclamationmark.circle.fill")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.red)
+                    .font(.caption2)
+                    .foregroundStyle(Color.osaExam)
             }
             if lesson.hasHomework {
                 Image(systemName: "clock.fill")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.orange)
+                    .font(.caption2)
+                    .foregroundStyle(Color.osaHomework)
             }
+        }
+    }
+
+    private func eventRow(_ event: WidgetEvent, font: Font = .caption) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: event.iconName)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(color(event.colorHex))
+                .frame(width: 16)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(event.title)
+                    .font(font.weight(.semibold))
+                    .lineLimit(1)
+                Text(event.time)
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
         }
     }
 

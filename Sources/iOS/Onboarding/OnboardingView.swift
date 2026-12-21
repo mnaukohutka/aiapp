@@ -11,6 +11,8 @@ struct OnboardingView: View {
     @State private var page = 0
     @State private var addStarterSubjects = true
     @State private var district = ""
+    @State private var districtQuery = ""
+    @State private var showsDistrictPicker = false
     @State private var isFinishing = false
     @State private var errorMessage: String?
     @State private var showsError = false
@@ -56,6 +58,9 @@ struct OnboardingView: View {
             Button("Zkusit znovu", role: .cancel) {}
         } message: {
             Text(errorMessage ?? "Zkontroluj volné místo a zkus to znovu.")
+        }
+        .sheet(isPresented: $showsDistrictPicker) {
+            districtPicker
         }
         .task {
             do {
@@ -169,14 +174,26 @@ struct OnboardingView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
-            Picker("Okres", selection: $district) {
-                Text("Nevybráno").tag("")
-                ForEach(CzechHolidays.districts, id: \.self) { name in
-                    Text(name).tag(name)
+            Button {
+                districtQuery = ""
+                showsDistrictPicker = true
+            } label: {
+                HStack {
+                    Text("Okres")
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    Text(district.isEmpty ? "Nevybráno" : district)
+                        .foregroundStyle(district.isEmpty ? .secondary : .primary)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
                 }
+                .padding(.vertical, 4)
+                .contentShape(.rect)
             }
-            .pickerStyle(.menu)
-            .padding(.vertical, 4)
+            .buttonStyle(.plain)
+            .accessibilityLabel(district.isEmpty ? "Vybrat okres" : "Okres \(district)")
 
             if let group = CzechHolidays.group(for: district) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -200,6 +217,48 @@ struct OnboardingView: View {
         }
         .padding(24)
         .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: district)
+    }
+
+    private var districtPicker: some View {
+        NavigationStack {
+            List(filteredDistricts, id: \.self) { name in
+                Button {
+                    district = name
+                    showsDistrictPicker = false
+                } label: {
+                    HStack {
+                        Text(name)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if name == district {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(Color(palette: settings.accent))
+                        }
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+            .searchable(
+                text: $districtQuery,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Hledat okres"
+            )
+            .navigationTitle("Okres")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Zrušit") { showsDistrictPicker = false }
+                }
+            }
+        }
+        .presentationDetents([.large])
+    }
+
+    private var filteredDistricts: [String] {
+        let query = districtQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return CzechHolidays.districts }
+        return CzechHolidays.districts.filter { $0.localizedCaseInsensitiveContains(query) }
     }
 
     private var finishPage: some View {

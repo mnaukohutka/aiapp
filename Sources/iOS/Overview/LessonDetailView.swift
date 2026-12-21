@@ -17,6 +17,7 @@ struct LessonDetailView: View {
     let date: Date
     var colors: [String: PaletteColor] = [:]
     var isInline: Bool = false
+    var isPushed: Bool = false
     var onClose: (() -> Void)? = nil
 
     @State private var sheet: DetailSheet?
@@ -79,6 +80,10 @@ struct LessonDetailView: View {
                 } else {
                     detailContent
                 }
+            } else if isPushed {
+                detailContent
+                    .navigationTitle(item.title)
+                    .navigationBarTitleDisplayMode(.inline)
             } else {
                 NavigationStack {
                     detailContent
@@ -568,7 +573,9 @@ struct LessonDetailView: View {
                             guard FormSave.saveReporting(context) else { return }
                             if willBeDone {
                                 Haptics.success()
-                                ConfettiCenter.shared.burst()
+                                if homework.filter({ !$0.isDone }).isEmpty {
+                                    ConfettiCenter.shared.burst()
+                                }
                             } else {
                                 Haptics.impact(.light)
                             }

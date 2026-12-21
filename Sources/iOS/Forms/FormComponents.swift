@@ -167,6 +167,8 @@ struct FormSheet<Content: View>: View {
                 Text(errorMessage ?? "Zkontroluj údaje a zkus to znovu.")
             }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     private func close() {
